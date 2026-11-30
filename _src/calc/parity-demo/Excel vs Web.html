@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BEST · Excel vs Web engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* One light look for a projector. Brand: ink, teal, leaf, mint, amber, paper. */
+:root{
+  --ink:#0B2B2E; --teal:#0F5C55; --leaf:#1E9E68; --mint:#9FDDBF; --amber:#D9962B; --paper:#F5F7F4;
+  --card:#FFFFFF; --line:#DDE5E1; --muted:#5B6F6C; --red:#C8453A; --red-soft:#FBE9E6; --ok-soft:#E5F5EC;
+  --excel:#1D6F42; --web:#0F5C55;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--body)}
+.wrap{max-width:1180px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));display:grid;gap:16px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font:700 22px/1.2 var(--display);margin:0;letter-spacing:-.01em}
+header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.pill{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;font-weight:600;font-size:13px;background:#E8EEEC;color:var(--muted)}
+.pill i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.pill.run{background:#FFF4E0;color:#9A6512}.pill.run i{animation:blink 1s infinite}
+.pill.ok{background:var(--ok-soft);color:var(--leaf)}.pill.bad{background:var(--red-soft);color:var(--red)}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.pill.run i{animation:none}}
+.bar{height:6px;border-radius:3px;background:#E3EAE7;overflow:hidden}.bar b{display:block;height:100%;width:0;background:var(--leaf);transition:width .4s}
+.status{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.kpi span{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.kpi b{display:block;font:700 28px/1.15 var(--display);margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi small{color:var(--muted);font-size:12px}
+.kpi.ok b{color:var(--leaf)}.kpi.bad b{color:var(--red)}
+.charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:12px}
+@media (max-width:900px){.charts{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font:600 14px/1.3 var(--body);margin:0 0 2px}
+.card .sub{color:var(--muted);font-size:12px;margin:0 0 8px}
+svg text{font-family:var(--body);font-size:11px;fill:var(--muted)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.sab{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1px dashed #C9D6D1;border-radius:10px;padding:12px 16px;background:#FBFCFB}
+.sab p{margin:0;flex:1;min-width:260px;font-size:13px;color:var(--muted)}
+.sab.on{border-color:var(--red);background:var(--red-soft)}.sab.on p{color:var(--red)}
+button{font:600 14px var(--body);border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+button.danger{border-color:var(--red);color:var(--red)}
+.sab.on button.danger{background:var(--red);color:#fff}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:860px}
+th{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid #EEF2F0;vertical-align:top}
+td.num,th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.row{cursor:pointer}tr.row:hover td{background:#F7FAF8}
+tr.pending td{color:#A8B6B2}
+tr.fail td{background:var(--red-soft)}
+tr.new td{animation:flash 1.2s ease-out}
+@keyframes flash{from{background:#FFF4E0}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){tr.new td{animation:none}}
+.chk{font-weight:700}.chk.ok{color:var(--leaf)}.chk.bad{color:var(--red)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:#EEF2F0;color:var(--muted);white-space:nowrap}
+.tag.ready{background:var(--ok-soft);color:var(--leaf)}.tag.block{background:#FFF4E0;color:#9A6512}
+.scen b{display:block;font-weight:600}.scen small{color:var(--muted)}
+.detail td{background:#FAFBFA;padding:12px 16px}
+.detail table{min-width:0;font-size:12px}
+.detail .cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
+@media (max-width:900px){.detail .cols{grid-template-columns:minmax(0,1fr)}}
+.detail ul{margin:0;padding-left:18px;font-size:12px;color:var(--muted)}
+.detail li span{font-family:var(--mono);color:var(--ink)}
+.foot{color:var(--muted);font-size:12px}
+.waiting{padding:28px;text-align:center;color:var(--muted)}
+code{font-family:var(--mono);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Excel vs Web engine</h1>
+      <p>BEST polyethylene PCF calculator V3 · live parity test · same inputs, two calculators</p>
+    </div>
+    <span class="pill" id="pill"><i></i><span id="pill-text">Waiting for Excel</span></span>
+  </header>
+
+  <div>
+    <div class="bar"><b id="bar"></b></div>
+    <div class="status"><span id="status">Start the Excel run (START DEMO). Results appear here as Excel finishes each scenario.</span><span id="count"></span></div>
+  </div>
+
+  <section class="kpis" aria-label="Summary">
+    <div class="kpi" id="k-scen"><span>Scenarios identical</span><b id="v-scen">–</b><small id="s-scen">PCF, 19 emission terms, tier and status</small></div>
+    <div class="kpi" id="k-cells"><span>Formula cells identical</span><b id="v-cells">–</b><small>every formula in the workbook</small></div>
+    <div class="kpi" id="k-diff"><span>Largest PCF difference</span><b id="v-diff">–</b><small>web vs Excel, relative</small></div>
+    <div class="kpi"><span>Time per scenario</span><b id="v-time">–</b><small>Excel · web engine</small></div>
+  </section>
+
+  <section class="charts">
+    <div class="card">
+      <h2>PCF: Excel vs web engine</h2>
+      <p class="sub">Each dot is one scenario. Identical results sit on the diagonal.</p>
+      <svg id="scatter" viewBox="0 0 400 300" role="img" aria-label="Scatter plot of Excel PCF against web PCF"></svg>
+      <div class="legend"><span><i style="background:#1E9E68"></i>identical</span><span><i style="background:#C8453A"></i>different</span><span><i style="background:#0B2B2E;border-radius:0;height:2px;vertical-align:3px"></i>web = Excel</span></div>
+    </div>
+    <div class="card">
+      <h2>Difference per scenario (web − Excel)</h2>
+      <p class="sub">Relative difference in the headline PCF. A flat line at zero means the two tools agree.</p>
+      <svg id="bars" viewBox="0 0 560 300" role="img" aria-label="Bar chart of PCF difference per scenario"></svg>
+    </div>
+  </section>
+
+  <section class="sab" id="sab">
+    <button class="danger" type="button" id="sab-btn">Introduce an error</button>
+    <p id="sab-text">Proof that the test can fail: change one emission factor on the web side only (ethylene from light-gas steam cracking, +2%) and compare again.</p>
+  </section>
+
+  <section class="card">
+    <h2>Scenario results</h2>
+    <p class="sub">Click a row to see the 19 emission terms side by side and the inputs that were changed.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>#</th><th>Scenario</th><th class="num">Excel PCF</th><th class="num">Web PCF</th><th class="num">Difference</th><th>Tier</th><th>Status</th><th class="num">Terms</th><th class="num">Formula cells</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="foot">PCF in t CO₂e per t of PE resin (fossil, cradle-to-gate). Excel runs a copy of Faraj's workbook; the web side runs the website's engine (<code>engine.js</code>) on the same inputs, in this browser. Scenario set: fixed seed <span id="seed"></span>, reproducible.</p>
+</div>
+
+<script src="files/engine.js"></script>
+<script src="files/model-pe.js"></script>
+<script src="files/scenarios-pe.js"></script>
+<script>
+(function () {
+  "use strict";
+  var E = window.BestEngine, MODEL = window.BEST_MODEL_PE, SC = window.PARITY_SCENARIOS.scenarios;
+  var PCF = "8 Calc Engine!F70", TIER = "9 Results!AH8", STATUS = "8 Calc Engine!F177";
+  var TERMS = []; for (var r = 5; r <= 23; r++) TERMS.push("8 Calc Engine!F" + r);
+  var SAB_CELL = "10 Reference Factors!O7", SAB_FACTOR = 1.02;
+  var $ = function (id) { return document.getElementById(id); };
+  document.getElementById("seed").textContent = window.PARITY_SCENARIOS.seed;
+
+  var st = { run: null, excel: {}, web: {}, cmp: {}, order: SC.map(function (s) { return s.id; }), byId: {},
+             requested: {}, queue: [], busy: false, sabotage: false, open: null, done: false, total: SC.length, progress: null };
+  SC.forEach(function (s, i) { s.n = i + 1; st.byId[s.id] = s; });
+
+  // ---------- engine side
+  function workbookFor(s, sabotage) {
+    var cells = Object.assign({}, MODEL.cells);
+    for (var k in s.cells) { if (s.cells[k] === null) delete cells[k]; else cells[k] = s.cells[k]; }
+    var wb = new E.Workbook({ sheets: MODEL.sheets, names: MODEL.names, arrays: MODEL.arrays, cells: cells });
+    if (sabotage) {
+      var v = wb.get(SAB_CELL);
+      if (typeof v === "number") { cells[SAB_CELL] = v * SAB_FACTOR; wb = new E.Workbook({ sheets: MODEL.sheets, names: MODEL.names, arrays: MODEL.arrays, cells: cells }); }
+    }
+    return wb;
+  }
+  function webRun(id) {
+    var t0 = performance.now(), wb = workbookFor(st.byId[id], st.sabotage), out = {};
+    var ex = st.excel[id].vals;
+    for (var k in ex) {
+      var m = /^(.*)!([A-Z]+)(\d+)$/.exec(k);
+      var v; try { v = wb.cell(m[1], +m[3], E.colToNum(m[2])); } catch (e) { v = { err: "EXC" }; }
+      out[k] = v;
+    }
+    return { vals: out, ms: performance.now() - t0 };
+  }
+  function same(a, b) {               // a = web engine, b = Excel
+    if (b === null || b === undefined || b === "") return a === 0 || a === "" || a === null || a === false;
+    if (typeof b === "number" && typeof a === "number") return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+    if (typeof b === "boolean") return a === b;
+    if (typeof b === "string" && b.charAt(0) === "#" && E.isErr(a)) return a.err === b;
+    if (E.isErr(a)) return false;
+    return String(a) === String(b);
+  }
+  function show(v) { return E.isErr(v) ? v.err : v; }
+  function compare(id) {
+    var ex = st.excel[id].vals, wv = st.web[id].vals, ok = 0, n = 0, bad = [];
+    for (var k in ex) { n++; if (same(wv[k], ex[k])) ok++; else bad.push(k); }
+    var tOk = TERMS.filter(function (k) { return !(k in ex) || same(wv[k], ex[k]); }).length;  // a term that is a fixed 0 (reserved) is not a formula
+    var pe = ex[PCF], pw = show(wv[PCF]);
+    var rel = (typeof pe === "number" && typeof pw === "number") ? (pe === 0 ? Math.abs(pw) : (pw - pe) / Math.abs(pe)) : null;
+    var tierOk = same(wv[TIER], ex[TIER]), statOk = same(wv[STATUS], ex[STATUS]);
+    st.cmp[id] = { ok: ok, n: n, bad: bad, terms: tOk, pe: pe, pw: pw, rel: rel, tierOk: tierOk, statOk: statOk,
+                   pass: ok === n, tierE: ex[TIER], tierW: show(wv[TIER]), status: String(ex[STATUS] || "") };
+  }
+
+  // ---------- receiving Excel results (files written by run-excel.ps1)
+  function load(src) {
+    var s = document.createElement("script");
+    s.src = src + (src.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now();
+    s.onload = s.onerror = function () { s.remove(); };
+    document.head.appendChild(s);
+  }
+  window.parityProgress = function (p) {
+    if (p.run !== st.run) {               // a new Excel run started: clear the board
+      st.run = p.run; st.excel = {}; st.web = {}; st.cmp = {}; st.requested = {}; st.queue = []; st.open = null; st.done = false;
+      renderAll();
+    }
+    st.progress = p;
+    st.done = p.status === "done";
+    for (var i = 0; i < p.done && i < st.order.length; i++) {
+      var id = st.order[i];
+      if (!st.requested[id]) { st.requested[id] = true; load("results/" + id + ".js"); }
+    }
+    renderStatus();
+  };
+  window.parityExcel = function (id, ms, vals) {
+    if (!st.byId[id] || st.excel[id]) return;
+    st.excel[id] = { vals: vals, ms: ms };
+    st.queue.push(id);
+    pump();
+  };
+  function pump() {
+    if (st.busy || !st.queue.length) return;
+    st.busy = true;
+    var id = st.queue.shift();
+    setTimeout(function () {
+      st.web[id] = webRun(id); compare(id);
+      renderRow(id, true); renderSummary(); renderCharts(); renderStatus();
+      st.busy = false; pump();
+    }, 30);
+  }
+  function poll() {
+    load("results/progress.js");
+    var allIn = st.done && Object.keys(st.cmp).length === st.order.length;
+    setTimeout(poll, allIn ? 3000 : 700);
+  }
+
+  // ---------- sabotage
+  $("sab-btn").addEventListener("click", function () {
+    st.sabotage = !st.sabotage;
+    $("sab").classList.toggle("on", st.sabotage);
+    $("sab-btn").textContent = st.sabotage ? "Remove the error" : "Introduce an error";
+    $("sab-text").textContent = st.sabotage
+      ? "Error active: the web engine now uses an ethylene factor 2% higher than Excel. Scenarios that use this factor get a different PCF (red bars). The cell-by-cell check also flags that factor cell in every scenario, even where it is not used."
+      : "Proof that the test can fail: change one emission factor on the web side only (ethylene from light-gas steam cracking, +2%) and compare again.";
+    var ids = Object.keys(st.excel);
+    st.web = {}; st.cmp = {}; st.queue = ids.slice().sort(function (a, b) { return st.byId[a].n - st.byId[b].n; });
+    $("rows").innerHTML = ""; renderAll(); pump();
+  });
+
+  // ---------- rendering
+  function fmt(v, d) { return typeof v === "number" ? v.toFixed(d) : (v === null || v === undefined || v === "" ? "–" : String(v)); }
+  function pct(r) {
+    if (r === null || r === undefined) return "–";
+    if (r === 0) return "0";
+    var a = Math.abs(r) * 100;
+    return (r > 0 ? "+" : "−") + (a >= 0.01 ? a.toFixed(3) + "%" : a.toExponential(1) + "%");
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function tierTag(t) { return t ? '<span class="tag">' + esc(t) + "</span>" : '<span class="tag">none</span>'; }
+  function statusTag(s) {
+    if (!s) return "–";
+    if (/^CALCULATION READY/.test(s)) return '<span class="tag ready">ready</span>';
+    if (/^BLOCKED/.test(s)) return '<span class="tag block" title="The workbook\'s own checks block this input set">blocked</span>';
+    return '<span class="tag">' + esc(s.split(" ")[0].toLowerCase()) + "</span>";
+  }
+  function rowHtml(s) {
+    var c = st.cmp[s.id];
+    if (!c) return '<tr class="pending" id="r-' + s.id + '"><td class="num">' + s.n + '</td><td class="scen"><b>' + esc(s.title) + "</b><small>" + esc(s.detail) +
+      '</small></td><td class="num">…</td><td class="num">…</td><td class="num"></td><td></td><td></td><td class="num"></td><td class="num"></td><td></td></tr>';
+    return '<tr class="row' + (c.pass ? "" : " fail") + '" id="r-' + s.id + '" tabindex="0" aria-expanded="' + (st.open === s.id) + '"><td class="num">' + s.n +
+      '</td><td class="scen"><b>' + esc(s.title) + "</b><small>" + esc(s.detail) + '</small></td><td class="num">' + fmt(c.pe, 6) +
+      '</td><td class="num">' + fmt(c.pw, 6) + '</td><td class="num">' + pct(c.rel) + "</td><td>" + tierTag(c.tierE) +
+      (c.tierOk ? "" : " ≠ " + tierTag(c.tierW)) + "</td><td>" + statusTag(c.status) + (c.statOk ? "" : ' <span class="chk bad">≠</span>') +
+      '</td><td class="num">' + c.terms + "/19</td><td class=\"num\">" + c.ok.toLocaleString("en-US") + "/" + c.n.toLocaleString("en-US") +
+      '</td><td class="chk ' + (c.pass ? "ok\">✓" : "bad\">✗") + "</td></tr>";
+  }
+  function detailHtml(s) {
+    var c = st.cmp[s.id], ex = st.excel[s.id].vals, wv = st.web[s.id].vals, wb = workbookFor(s, false), rows = "";
+    TERMS.forEach(function (k) {
+      var r = k.split("F")[1], id = wb.get("8 Calc Engine!B" + r), name = String(wb.get("8 Calc Engine!C" + r)).split(" (")[0];
+      var fixed = !(k in ex), ev = fixed ? wb.get(k) : ex[k], ww = fixed ? wb.get(k) : show(wv[k]);
+      var ok = fixed || same(wv[k], ex[k]);
+      rows += "<tr" + (ok ? "" : ' style="background:#FBE9E6"') + '><td>' + esc(id) + "</td><td>" + esc(name) + '</td><td class="num">' +
+        fmt(ev, 3) + '</td><td class="num">' + fmt(ww, 3) + '</td><td class="chk ' + (ok ? "ok\">✓" : "bad\">✗") + "</td></tr>";
+    });
+    var ch = s.changed.slice(0, 14).map(function (k) {
+      var v = s.cells[k]; return "<li><span>" + esc(k) + "</span> → " + esc(v === null ? "(empty)" : typeof v === "number" ? +v.toPrecision(6) : String(v).slice(0, 60)) + "</li>";
+    }).join("");
+    if (s.changed.length > 14) ch += "<li>… and " + (s.changed.length - 14) + " more</li>";
+    if (!s.changed.length) ch = "<li>" + esc(s.detail) + "</li>";
+    var bad = c.bad.slice(0, 6).map(function (k) { return "<li><span>" + esc(k) + "</span> Excel " + esc(fmt(ex[k], 6)) + " · web " + esc(fmt(show(wv[k]), 6)) + "</li>"; }).join("");
+    return '<tr class="detail" id="d-' + s.id + '"><td colspan="10"><div class="cols"><div><b>Emission terms (t CO₂e / yr)</b><table><thead><tr><th>ID</th><th>Term</th><th class="num">Excel</th><th class="num">Web</th><th></th></tr></thead><tbody>' +
+      rows + "</tbody></table></div><div><b>Inputs changed from the base case</b><ul>" + ch + "</ul>" +
+      (bad ? "<p style=\"margin:12px 0 4px\"><b>First cells that differ</b></p><ul>" + bad + "</ul>" : "") + "</div></div></td></tr>";
+  }
+  function renderRow(id, flash) {
+    var s = st.byId[id], old = $("r-" + id), tmp = document.createElement("tbody");
+    tmp.innerHTML = rowHtml(s);
+    var tr = tmp.firstChild; if (flash) tr.classList.add("new");
+    if (old) old.replaceWith(tr); else $("rows").appendChild(tr);
+    var d = $("d-" + id); if (d) { d.remove(); if (st.open === id && st.cmp[id]) { tmp.innerHTML = detailHtml(s); tr.after(tmp.firstChild); } }
+  }
+  function renderAll() { $("rows").innerHTML = ""; st.order.forEach(function (id) { renderRow(id, false); }); renderSummary(); renderCharts(); renderStatus(); }
+  $("rows").addEventListener("click", function (e) {
+    var tr = e.target.closest("tr.row"); if (!tr) return;
+    var id = tr.id.slice(2); st.open = st.open === id ? null : id;
+    Object.keys(st.cmp).forEach(function (k) { renderRow(k, false); });
+  });
+  $("rows").addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr.row")) { e.preventDefault(); e.target.click(); } });
+
+  function renderStatus() {
+    var p = st.progress, n = Object.keys(st.cmp).length, pill = $("pill"), txt = $("pill-text");
+    $("bar").style.width = (100 * n / st.total) + "%";
+    $("count").textContent = n + " of " + st.total + " compared";
+    var fails = Object.keys(st.cmp).filter(function (k) { return !st.cmp[k].pass; }).length;
+    pill.className = "pill";
+    if (!p) { txt.textContent = "Waiting for Excel"; return; }
+    if (p.status === "error") { pill.className = "pill bad"; txt.textContent = "Excel run stopped"; $("status").textContent = p.message; return; }
+    if (!st.done || n < st.total) { pill.className = "pill run"; txt.textContent = "Running"; $("status").textContent = p.message || "Excel is running"; return; }
+    pill.className = "pill " + (fails ? "bad" : "ok");
+    txt.textContent = fails ? fails + " scenario" + (fails > 1 ? "s" : "") + " differ" : "All identical";
+    $("status").textContent = fails ? "The web engine differs from Excel in " + fails + " scenario" + (fails > 1 ? "s" : "") + "." : "Excel and the web engine gave identical results in every scenario.";
+  }
+  function renderSummary() {
+    var ids = Object.keys(st.cmp), pass = 0, ok = 0, n = 0, maxRel = 0, te = 0, tw = 0;
+    ids.forEach(function (k) { var c = st.cmp[k]; if (c.pass) pass++; ok += c.ok; n += c.n; if (c.rel !== null) maxRel = Math.max(maxRel, Math.abs(c.rel)); te += st.excel[k].ms; tw += st.web[k].ms; });
+    $("v-scen").textContent = ids.length ? pass + " / " + ids.length : "–";
+    $("v-cells").textContent = ids.length ? ok.toLocaleString("en-US") + " / " + n.toLocaleString("en-US") : "–";
+    $("v-diff").textContent = ids.length ? (maxRel === 0 ? "0%" : pct(maxRel).replace("+", "")) : "–";
+    $("v-time").textContent = ids.length ? (te / ids.length / 1000).toFixed(1) + " s · " + (tw / ids.length / 1000).toFixed(2) + " s" : "–";
+    $("k-scen").className = "kpi" + (ids.length ? (pass === ids.length ? " ok" : " bad") : "");
+    $("k-cells").className = "kpi" + (ids.length ? (ok === n ? " ok" : " bad") : "");
+    $("k-diff").className = "kpi" + (ids.length ? (maxRel === 0 ? " ok" : " bad") : "");
+  }
+  function svgEl(tag, attrs, text) {
+    var s = "<" + tag; for (var a in attrs) s += " " + a + '="' + attrs[a] + '"';
+    return s + ">" + (text !== undefined ? text : "") + "</" + tag + ">";
+  }
+  function niceMax(v) { var p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+  function renderCharts() {
+    var ids = st.order.filter(function (k) { return st.cmp[k] && typeof st.cmp[k].pe === "number" && typeof st.cmp[k].pw === "number"; });
+    // scatter
+    var W = 400, H = 300, L = 46, R = 14, T = 12, B = 36, mx = 2;
+    ids.forEach(function (k) { mx = Math.max(mx, st.cmp[k].pe, st.cmp[k].pw); });
+    mx = niceMax(mx * 1.02);
+    var X = function (v) { return L + (W - L - R) * v / mx; }, Y = function (v) { return H - B - (H - T - B) * v / mx; };
+    var g = "", step = mx / 5;
+    for (var i = 0; i <= 5; i++) {
+      var v = step * i;
+      g += svgEl("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "#EEF2F0" }) + svgEl("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end" }, +v.toFixed(2));
+      g += svgEl("text", { x: X(v), y: H - B + 16, "text-anchor": "middle" }, +v.toFixed(2));
+    }
+    g += svgEl("line", { x1: X(0), y1: Y(0), x2: X(mx), y2: Y(mx), stroke: "#0B2B2E", "stroke-width": 1.5 });
+    g += svgEl("text", { x: (L + W - R) / 2, y: H - 4, "text-anchor": "middle" }, "Excel PCF (t CO₂e / t)");
+    g += svgEl("text", { x: 12, y: (T + H - B) / 2, "text-anchor": "middle", transform: "rotate(-90 12 " + (T + H - B) / 2 + ")" }, "Web PCF (t CO₂e / t)");
+    ids.forEach(function (k) {
+      var c = st.cmp[k];
+      g += svgEl("circle", { cx: X(c.pe).toFixed(1), cy: Y(c.pw).toFixed(1), r: 5.5, fill: c.pass ? "#1E9E68" : "#C8453A", "fill-opacity": .75, stroke: "#fff", "stroke-width": 1 },
+        svgEl("title", {}, esc(k + " · Excel " + fmt(c.pe, 6) + " · web " + fmt(c.pw, 6))));
+    });
+    $("scatter").innerHTML = g;
+    // difference bars
+    var W2 = 560, L2 = 58, R2 = 10, T2 = 14, B2 = 40, n = st.order.length, maxAbs = 0;
+    ids.forEach(function (k) { maxAbs = Math.max(maxAbs, Math.abs(st.cmp[k].rel || 0) * 100); });
+    var lim = maxAbs > 0 ? niceMax(maxAbs * 1.1) : 1;
+    var y0 = T2 + (H - T2 - B2) / 2, sy = (H - T2 - B2) / 2 / lim, bw = (W2 - L2 - R2) / n, h = "";
+    [-lim, -lim / 2, 0, lim / 2, lim].forEach(function (v) {
+      h += svgEl("line", { x1: L2, x2: W2 - R2, y1: y0 - v * sy, y2: y0 - v * sy, stroke: v === 0 ? "#0B2B2E" : "#EEF2F0", "stroke-width": v === 0 ? 1.5 : 1 });
+      h += svgEl("text", { x: L2 - 6, y: y0 - v * sy + 4, "text-anchor": "end" }, (v > 0 ? "+" : v < 0 ? "−" : "") + +Math.abs(v).toPrecision(2) + "%");
+    });
+    st.order.forEach(function (k, i) {
+      var x = L2 + i * bw, c = st.cmp[k];
+      if (i % 2 === 0 || n <= 20) h += svgEl("text", { x: x + bw / 2, y: H - B2 + 14, "text-anchor": "middle", style: "font-size:9px" }, k);
+      if (!c) { h += svgEl("rect", { x: x + bw * .2, y: y0 - 1, width: bw * .6, height: 2, fill: "#E3EAE7" }); return; }
+      var v = (c.rel || 0) * 100, hh = Math.abs(v) * sy;
+      if (v === 0) h += svgEl("rect", { x: x + bw * .15, y: y0 - 2.5, width: bw * .7, height: 5, rx: 2.5, fill: "#1E9E68" }, svgEl("title", {}, k + ": identical"));
+      else h += svgEl("rect", { x: x + bw * .15, y: v > 0 ? y0 - hh : y0, width: bw * .7, height: Math.max(hh, 1.5), fill: c.pass ? "#1E9E68" : "#C8453A" }, svgEl("title", {}, k + ": " + pct(c.rel)));
+    });
+    h += svgEl("text", { x: (L2 + W2 - R2) / 2, y: H - 6, "text-anchor": "middle" }, "Scenario");
+    $("bars").innerHTML = h;
+  }
+
+  renderAll();
+  poll();
+})();
+</script>
+</body>
+</html>

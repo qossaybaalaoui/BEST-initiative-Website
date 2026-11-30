@@ -200,6 +200,8 @@
     this.asts = {};        // parsed formulas
     this.evaluating = {};  // cycle detection
     this.nameRefs = {};    // parsed defined names
+    this.arrays = {};      // cells saved as (single-cell) array formulas: evaluated with array semantics
+    (model.arrays || []).forEach(function (k) { self.arrays[k] = true; });
   }
   Workbook.prototype.sheetName = function (s) {
     var sh = this.sheets[String(s).toUpperCase()];
@@ -231,7 +233,14 @@
       this.evaluating[key] = true;
       try {
         var ast = this.asts[key] || (this.asts[key] = parse(raw.slice(1)));
-        val = toScalar(this, evalNode(this, ast, { sheet: sheet, row: r, col: c }), { sheet: sheet, row: r, col: c });
+        if (this.arrays[key] && !Object.prototype.hasOwnProperty.call(this.inputs, key)) {
+          // Excel array formula (CSE): no implicit intersection; the cell shows the top-left value
+          val = evalNode(this, ast, { sheet: sheet, row: r, col: c, arr: true });
+          if (val instanceof Ref) val = this.cell(val.sheet, val.r1, val.c1);
+          else if (val instanceof Arr) val = val.rows() ? val.data[0][0] : EMPTY;
+        } else {
+          val = toScalar(this, evalNode(this, ast, { sheet: sheet, row: r, col: c }), { sheet: sheet, row: r, col: c });
+        }
         if (val === EMPTY) val = 0;
         // Excel: when the last operation of a formula is + or − and the result is only rounding
         // noise next to its operands (e.g. 1e7 − 1e7 = 2.8e−9), the cell shows exactly 0.

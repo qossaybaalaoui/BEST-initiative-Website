@@ -17,7 +17,7 @@ def jsonable(v):
 def main():
     src, out = sys.argv[1], sys.argv[2]
     wb = openpyxl.load_workbook(src)
-    model = {"sheets": [], "cells": {}, "names": {}, "formats": {}}
+    model = {"sheets": [], "cells": {}, "names": {}, "formats": {}, "arrays": []}
     for ws in wb.worksheets:
         model["sheets"].append({"name": ws.title, "maxRow": ws.max_row, "maxCol": ws.max_column})
         for row in ws.iter_rows():
@@ -25,9 +25,10 @@ def main():
                 v = c.value
                 if v is None:
                     continue
-                if hasattr(v, "text"):  # ArrayFormula
-                    v = "=" + v.text.lstrip("=")
                 key = f"{ws.title}!{c.coordinate}"
+                if hasattr(v, "text"):  # ArrayFormula: Excel evaluates it with array semantics
+                    v = "=" + v.text.lstrip("=")
+                    model["arrays"].append(key)
                 model["cells"][key] = jsonable(v)
                 if c.number_format and c.number_format != "General":
                     model["formats"][key] = c.number_format
