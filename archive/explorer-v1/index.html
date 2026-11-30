@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BEST Benchmark Explorer — Ethylene & Polyethylene</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{--ink:#0B2B2E;--muted:#4A5A5C;--teal:#0F5C55;--leaf:#1E9E68;--leaf-text:#167A50;--mint:#9FDDBF;--amber:#D9962B;--amber-tint:#F3D9A4;
+--paper:#F5F7F4;--surface:#FFFFFF;--line:#DDE4E1;--dark:#0E3A2C;--tint:#E3F4EA;--rate:#E8B33A;--display:"Space Grotesk",system-ui,sans-serif;--sans:Inter,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 var(--sans)}
+a{color:var(--leaf-text)}
+button,select,input{font:inherit;color:inherit}
+.top{background:var(--dark);color:#F5F7F4;position:sticky;top:0;z-index:20}
+.top-row{display:flex;align-items:center;gap:14px;padding:12px 24px}
+.brand{display:flex;align-items:center;gap:10px;font:700 19px/1.1 var(--display);letter-spacing:-.01em}
+.brand svg{width:34px;height:34px;flex:none}
+.brand small{display:block;font:500 12px/1.3 var(--sans);color:#C9DAD6;letter-spacing:0}
+.badge{font:600 11px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;background:var(--amber-tint);color:var(--ink);padding:5px 9px;border-radius:999px}
+.spacer{flex:1}
+.seg{display:inline-flex;background:rgba(255,255,255,.1);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:#DCE8E4;padding:6px 14px;border-radius:999px;cursor:pointer;font-weight:600;font-size:13px}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink)}
+.ghost{border:1px solid rgba(255,255,255,.35);background:none;color:#fff;border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:600;font-size:13px}
+.ghost:hover{background:rgba(255,255,255,.1)}
+.tabs{display:flex;gap:4px;padding:0 24px;border-top:1px solid rgba(255,255,255,.08)}
+.tabs button{border:0;background:none;color:#C9DAD6;padding:12px 16px;cursor:pointer;font-weight:600;border-radius:10px 10px 0 0;display:flex;align-items:center;gap:8px}
+.tabs button::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dot,#9FDDBF)}
+.tabs button[aria-selected="true"]{background:var(--paper);color:var(--ink)}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr) 300px;gap:16px;padding:16px 24px 40px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.pad{padding:16px}
+.side{position:sticky;top:112px;max-height:calc(100vh - 128px);overflow:auto}
+.side h3,.rate h3{font:700 12px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;margin:0;color:var(--ink)}
+.f-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.f-group{padding:12px 16px;border-bottom:1px solid var(--line)}
+.f-group > summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.f-group > summary::-webkit-details-marker{display:none}
+.f-group > summary::before{content:"▸";margin-right:6px;color:var(--muted);transition:transform .2s;display:inline-block}
+.f-group[open] > summary::before{transform:rotate(90deg)}
+.f-group > summary span.f-title{flex:1}
+.pill{font-size:11px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted)}
+.pill.on{background:var(--tint);border-color:var(--mint);color:var(--teal)}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:pointer}
+.opt input{margin-top:3px;accent-color:var(--leaf)}
+.opt .n{margin-left:auto;color:var(--muted);font-size:12px}
+.opt small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+.mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mini button,.linkbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer}
+.linkbtn{border:0;padding:0;color:var(--leaf-text);font-weight:600;background:none}
+.controls{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;padding:12px 16px}
+.ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ctl > span{font:700 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.chips{display:inline-flex;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:2px}
+.chips button{border:0;background:none;padding:5px 11px;border-radius:8px;cursor:pointer;font-weight:500;font-size:13px;color:var(--muted)}
+.chips button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08);font-weight:600}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
+.chk input{accent-color:var(--leaf)}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:12px}
+.stat{padding:14px 16px;border-right:1px solid var(--line)}
+.stat:last-child{border-right:0}
+.stat .k{font:700 11px/1.2 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.stat .v{font:700 21px/1.2 var(--display);margin-top:6px;white-space:nowrap}
+.stat .v.acc{color:var(--teal)}
+.stat .u{font-size:12px;color:var(--muted)}
+.chart-card{margin-top:12px;padding:8px 8px 4px;position:relative}
+#chart svg{display:block;width:100%;height:auto}
+.chart-foot{display:flex;flex-wrap:wrap;gap:6px 16px;padding:6px 10px 10px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);margin-top:4px}
+.legend-i{display:inline-flex;align-items:center;gap:6px}
+.sw{width:18px;height:0;border-top:2px dashed}
+.pick{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin:4px 10px 10px;padding:10px 12px;border:1px solid var(--mint);background:var(--tint);border-radius:10px;font-size:13px}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;font-size:12px;line-height:1.4;padding:8px 10px;border-radius:8px;max-width:320px;z-index:50;display:none;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.tip b{font-family:var(--display)}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{font:700 11px/1.2 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface)}
+table.t td{padding:9px 12px;border-bottom:1px solid #EDF1EF;vertical-align:top}
+table.t td.num,table.t th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t tr:hover td{background:#FAFCFB}
+.tbl-wrap{max-height:520px;overflow:auto}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sec-head h2{font:700 16px/1.3 var(--display);margin:0}
+.sec-head p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.btn{white-space:nowrap;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 14px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--leaf)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.tier{display:inline-block;font:700 11px/1 var(--display);letter-spacing:.05em;padding:5px 9px;border-radius:999px;white-space:nowrap}
+.tier-BEST{background:var(--teal);color:#fff}.tier-BETTER{background:var(--mint);color:var(--ink)}.tier-GOOD{background:var(--amber-tint);color:var(--ink)}.tier-ABOVE{background:var(--line);color:var(--ink)}
+.tag{font-size:11px;border-radius:6px;padding:2px 6px;background:var(--paper);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag.op{background:var(--tint);border-color:var(--mint);color:var(--teal)}
+.tag.ex{background:#FBEFE7;border-color:#F0C9AE;color:#8A4B1F}
+.muted{color:var(--muted)}
+.rate .head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.rate .body{padding:14px 16px;display:grid;gap:12px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.field select,.field input{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface)}
+.field input:focus,.field select:focus{outline:2px solid var(--mint);border-color:var(--leaf)}
+.inrow{display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:center;font-size:13px}
+.inrow input{border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:right;width:100%}
+.inrow .lab small{display:block;color:var(--muted);font-size:11px}
+.result{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}
+.score{display:flex;align-items:center;gap:12px}
+.grade{width:56px;height:56px;border-radius:12px;display:grid;place-items:center;font:700 13px/1.1 var(--display);text-align:center;padding:4px}
+.score .big{font:700 30px/1 var(--display)}
+.score .big small{font:500 13px var(--sans);color:var(--muted)}
+.bar{height:8px;border-radius:999px;background:linear-gradient(90deg,#C9DAD6,#9FDDBF 60%,#1E9E68);position:relative;margin:6px 0 2px}
+.bar i{position:absolute;top:-4px;width:3px;height:16px;background:var(--ink);border-radius:2px;transform:translateX(-50%)}
+.barlab{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:13px}
+.kv b{font-variant-numeric:tabular-nums;text-align:right}
+.note{font-size:12px;color:var(--muted);line-height:1.45}
+.warn{font-size:12px;background:#FFF6E0;border:1px solid var(--amber-tint);border-radius:8px;padding:8px 10px}
+.hidden{display:none!important}
+/* simple view */
+.simple{max-width:1000px;margin:0 auto;padding:28px 24px 60px}
+.step{font:700 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--teal);display:flex;align-items:center;gap:8px;margin:28px 0 12px}
+.step i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:12px}
+.sentence{font:500 28px/1.6 var(--display);letter-spacing:-.01em}
+.sentence select{font:600 26px/1.3 var(--display);color:var(--teal);background:var(--tint);border:0;border-bottom:2px dotted var(--leaf);border-radius:8px;padding:0 6px;cursor:pointer;appearance:none;-webkit-appearance:none;max-width:100%}
+.hero-num{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap}
+.hero-num .v{font:700 84px/0.95 var(--display);color:var(--teal)}
+.hero-num .v small{font:500 18px var(--sans);color:var(--muted)}
+.mini-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;flex:1;min-width:420px}
+.mini-cards .card{padding:12px 14px}
+.rate .body.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding:20px 22px}
+.rate .body.two .col-in,.rate .body.two .col-out{display:grid;gap:12px;align-content:start}
+.rate .body.two .result{border-top:0;padding-top:0}
+.sentence select{field-sizing:content}
+.tiers-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+@media (max-width:1180px){.layout{grid-template-columns:230px minmax(0,1fr)}.rate-col{grid-column:1 / -1}.side{position:static;max-height:none}.stats{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:760px){.top{position:static}.tabs{overflow-x:auto;padding:0 8px}.tabs button{white-space:nowrap;padding:10px 12px}.layout > section{order:1}.rate-col{order:2}.layout > aside.side{order:3}.badge{display:none}.rate .body.two{grid-template-columns:1fr}.layout{grid-template-columns:1fr;padding:12px}.stats{grid-template-columns:repeat(2,1fr)}.mini-cards{min-width:0;grid-template-columns:1fr 1fr}.sentence{font-size:21px}.sentence select{font-size:20px}.hero-num .v{font-size:60px}.top-row{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <div class="brand"><svg viewBox="0 0 120 120" aria-hidden="true"><polyline points="101.6,54 101.6,84 60,108 18.4,84 18.4,36 60,12 80,23.5" fill="none" stroke="#F5F7F4" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><polyline points="35,76 51,60 64,70 99,38" fill="none" stroke="#9FDDBF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="101.6" cy="36" r="10" fill="#9FDDBF"/><circle cx="35" cy="76" r="5.5" fill="#F5F7F4"/></svg>
+      <div>BEST Benchmark Explorer<small>Ethylene &amp; polyethylene · cradle-to-gate carbon intensity, t CO₂e per t product</small></div></div>
+    <span class="badge">Private preview</span>
+    <div class="spacer"></div>
+    <div class="seg" role="group" aria-label="View"><button type="button" data-view="detailed" aria-pressed="true">Detailed</button><button type="button" data-view="simple" aria-pressed="false">Simple</button></div>
+    <button type="button" class="ghost" id="copy-link">Copy link to this view</button>
+  </div>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button type="button" role="tab" data-tab="ci" aria-selected="true" style="--dot:#9FDDBF">Carbon intensity</button>
+    <button type="button" role="tab" data-tab="bench" aria-selected="false" style="--dot:#E8B33A">Benchmark values</button>
+    <button type="button" role="tab" data-tab="records" aria-selected="false" style="--dot:#7FB0F0">Records</button>
+    <button type="button" role="tab" data-tab="sources" aria-selected="false" style="--dot:#C9DAD6">Sources</button>
+  </nav>
+</header>
+
+<main id="detailed" class="layout">
+  <aside class="card side" aria-label="Filters">
+    <div class="f-head"><h3>Filters</h3><button type="button" class="linkbtn" id="reset">Reset all</button></div>
+    <details class="f-group" open><summary><span class="f-title">Benchmark scope</span></summary><div id="f-scope" style="margin-top:8px"></div></details>
+    <details class="f-group" open><summary><span class="f-title">Product</span><span class="pill" id="p-product"></span></summary><div id="f-product" style="margin-top:6px"></div></details>
+    <details class="f-group" open><summary><span class="f-title">Region</span><span class="pill" id="p-region"></span></summary><div id="f-region" style="margin-top:6px"></div><div class="mini"><button type="button" data-all="region">All</button><button type="button" data-none="region">None</button></div></details>
+    <details class="f-group"><summary><span class="f-title">Evidence type</span><span class="pill" id="p-evidenceType"></span></summary><div id="f-evidenceType" style="margin-top:6px"></div></details>
+    <details class="f-group"><summary><span class="f-title">Evidence quality</span><span class="pill" id="p-quality"></span></summary><div id="f-quality" style="margin-top:6px"></div></details>
+    <details class="f-group"><summary><span class="f-title">Pathway class</span><span class="pill" id="p-pathwayClass"></span></summary><div id="f-pathwayClass" style="margin-top:6px"></div><div class="mini"><button type="button" data-all="pathwayClass">All</button><button type="button" data-none="pathwayClass">None</button></div></details>
+  </aside>
+
+  <section aria-label="Results" style="min-width:0">
+    <div class="card controls" id="ctl-ci">
+      <div class="ctl"><span>Compare by</span><div class="chips" id="c-by"></div></div>
+      <div class="ctl"><span>Display</span><div class="chips" id="c-display"></div></div>
+      <label class="chk"><input type="checkbox" id="c-full"> Full range (extreme values)</label>
+      <label class="chk"><input type="checkbox" id="c-sort"> Sort by median</label>
+      <div class="ctl"><span>Min. sample</span><div class="chips" id="c-min"></div></div>
+    </div>
+    <div class="card stats" id="stats"></div>
+
+    <div id="tab-ci">
+      <div class="card chart-card"><div id="chart"></div>
+        <div class="chart-foot" id="chart-foot"></div>
+        <div class="pick hidden" id="pick"></div></div>
+    </div>
+
+    <div id="tab-bench" class="hidden">
+      <div class="card" style="margin-top:12px">
+        <div class="sec-head"><div><h2>Benchmark values for the current selection</h2><p>Grouped as in “Compare by”. Same statistics and tier rules as the BEST benchmark workbook.</p></div><button type="button" class="btn" id="dl-bench">Copy CSV</button></div>
+        <div class="tbl-wrap"><table class="t" id="bench-table"></table></div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="sec-head"><div><h2>Official product benchmarks</h2><p>From the workbook sheets “Result_CI Benchmark”: Option A = all verified in-scope evidence; Option B = benchmark-eligible operational evidence.</p></div></div>
+        <div class="tbl-wrap"><table class="t" id="official-table"></table></div>
+        <p class="note pad" style="margin:0">Tier rules: with 5 or more values BEST ≤ P25, BETTER ≤ median, GOOD ≤ P75; with 2–4 values BEST ≤ minimum, BETTER ≤ median, GOOD ≤ maximum; a single value is a reference only. P25 and P75 use inclusive interpolation, as in the workbook.</p>
+      </div>
+    </div>
+
+    <div id="tab-records" class="hidden">
+      <div class="card" style="margin-top:12px">
+        <div class="sec-head"><div><h2 id="rec-title">Records in the current selection</h2><p>Every value with its source. Click a source to open it; click a point on the chart to see its record.</p></div><button type="button" class="btn" id="dl-records">Copy CSV</button></div>
+        <div class="tbl-wrap" style="max-height:640px"><table class="t" id="records-table"></table></div>
+      </div>
+    </div>
+
+    <div id="tab-sources" class="hidden">
+      <div class="card" style="margin-top:12px">
+        <div class="sec-head"><div><h2>Every source in the database</h2><p id="src-sub"></p></div><button type="button" class="btn" id="dl-sources">Copy CSV</button></div>
+        <div class="pad" style="padding-bottom:0"><input id="src-search" type="search" placeholder="Search by title, product or region" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px"></div>
+        <div class="tbl-wrap" style="max-height:640px"><table class="t" id="sources-table"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="rate-col"><div class="card rate side" id="rate-box"></div></aside>
+</main>
+
+<main id="simple" class="simple hidden">
+  <div class="step"><i>1</i> Define the peer group</div>
+  <p class="sentence" id="sentence"></p>
+  <p class="muted" id="simple-scope-note" style="margin-top:4px"></p>
+  <div class="step"><i>2</i> The benchmark</div>
+  <div class="hero-num" id="simple-bench"></div>
+  <div class="step"><i>3</i> Rate a product</div>
+  <div class="card rate" id="simple-rate"></div>
+</main>
+
+<div class="tip" id="tip" role="tooltip"></div>
+<script src="engine.js"></script>
+<script src="stats.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
