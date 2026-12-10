@@ -521,14 +521,15 @@
     Object.keys(D.pre || {}).forEach(function (k) { delete D.inputs[k]; });
     D.pre = {}; D.prefilled = false; D.notice = { kind: "ok", text: "Pre-filled values removed; your own entries are kept." };
   }
-  function prefillBanner(n) {
-    if (n < 2 || n > 10) return "";
+  function prefillBanner(n) {   // shown at the top of every input step of the online form
+    if (n < 1 || n > 9) return "";
     var route = cur("3 Setup!C17");
+    if (cur("3 Setup!C46") === "Example case") return "";
     if (D.prefilled) return '<div class="dnotice pre"><span>Fields marked <i class="dpre">pre-filled</i> come from the BEST reference data (' + PRE_NAME + '). Replace them with your own figures.</span><button type="button" class="linkbtn" id="d-unpre">Remove pre-filled values</button></div>';
-    if (cur("3 Setup!C46") === "Example case" || !route) return "";
-    if (route === PRE_ROUTE) return '<div class="dnotice pre"><span><b>Start from reference data?</b> Fill the form with the BEST reference data for a ' + PRE_NAME + ' (quantities, energy, waste, factors) and then change what differs at your plant. Names and evidence references get clearly marked placeholders; what you have typed is kept.</span><button type="button" class="btn btn-primary" id="d-pre">Pre-fill</button></div>';
-    return n === 2 ? '<p class="note" style="margin:0 0 8px">Reference data to pre-fill the form exists so far only for ' + PRE_ROUTE + ' (' + PRE_NAME + ').</p>' : "";
+    if (!route || route === PRE_ROUTE) return '<div class="dnotice pre pretop"><span><b>Start from the BEST reference plant?</b> Pre-fill the whole form with the data of a reference ' + PRE_NAME + ' (' + PRE_ROUTE + '): quantities, energy, waste and factors. Then change what differs at your plant. Names and sources get clearly marked placeholders; what you have typed is kept.</span><button type="button" class="btn btn-primary" id="d-pre">Pre-fill the form</button></div>';
+    return n <= 2 ? '<p class="note" style="margin:0 0 8px">Reference data to pre-fill the form exists so far only for ' + PRE_ROUTE + ' (' + PRE_NAME + ').</p>' : "";
   }
+
 
   /* ---------- engine ---------- */
   function recalc(now) {
@@ -785,10 +786,13 @@
     }
     return out;
   }
+  function shownIssues(n) { return !!((D.tried && D.tried[n]) || n < D.max); }   // problems appear once the user tries to continue (or has moved past the step)
+  var QUIET = false;
   function stepState(n) {
     if (n === LAST) return RES ? "ok" : "todo";
     if (n > D.max) return "locked";
     var is = stepIssues(n);
+    if (!shownIssues(n)) return "todo";
     if (is.some(function (i) { return i.lv === "BLOCK"; })) return n < D.max || n === D.step ? "block" : "todo";
     if (is.length) return "warn";
     return n < D.max ? "ok" : "todo";
@@ -954,7 +958,7 @@
     var h = '<div class="ftable-w"><table class="ftable"><thead><tr><th>Stream</th><th>Quantity (t/yr)</th><th>Carbon fraction</th>' + (bio ? "<th>Biogenic fraction (0–1)</th>" : "") +
       (needCut.length ? th("Cut-off?") + th("Screening factor (t CO₂e/t)") + th("Source reference") : "") + "</tr></thead><tbody>";
     rows.forEach(function (r) {
-      var st = rowStatus(r), cell = function (f) { return f ? control(f, true) : ""; }, cut = needCut.indexOf(r) >= 0;
+      var st = QUIET ? null : rowStatus(r), cell = function (f) { return f ? control(f, true) : ""; }, cut = needCut.indexOf(r) >= 0;
       h += '<tr id="' + rowId(r) + '" class="' + (st ? "is-" + st.lv.toLowerCase() : "") + '"><td class="fname">' + esc(rowLabel(r)) +
         (st ? '<span class="fmsg lv-' + st.lv.toLowerCase() + '">' + esc(st.m.replace(/^(BLOCK|WARN)\s*[—-]\s*/, "")) + facLink(r, st.m) + "</span>" : "") + "</td>" +
         "<td>" + cell(col(r, /^Quantity/)) + "</td><td>" + (col(r, /^Carbon fraction/) ? cell(col(r, /^Carbon fraction/)) : '<span class="fro">' + esc(fmtNum(val("4 Production Input!G" + r.r))) + "</span>") + "</td>" +
@@ -1212,7 +1216,7 @@
       cols.map(th).join("") + "</tr></thead><tbody>";
     rowsK.forEach(function (x) {
       if (x.addSlot) { h += '<tr><td colspan="' + (cols.length + 1) + '"><button type="button" class="linkbtn" data-slot="' + esc(x.addSlot) + '">+ ' + esc(ZERO_SLOT[x.addSlot] || "Add another line") + '</button></td></tr>'; return; }
-      var r = x.r, st = rowStatus(r) || ISSUE_AT[rowId(r)] || null, nameF = x.fs.filter(function (f) { return colName(f) === "__name"; })[0];
+      var r = x.r, st = QUIET ? null : (rowStatus(r) || ISSUE_AT[rowId(r)] || null), nameF = x.fs.filter(function (f) { return colName(f) === "__name"; })[0];
       var off = notUsed(r) || /^No$/.test(String(cur((r.in.filter(function (f) { return /^Circuit present/.test(f.h || ""); })[0] || {}).c) || ""));
       var info = !st ? (function () { var t = (r.st || []).map(function (c) { return String(val(c) || ""); }).filter(function (v) { return /^Excluded/.test(v); })[0]; return t || ""; })() : "";
       var lab = nameF ? control(nameF, true) : noteLabel(rowLabel(r), r.hint ? human(r.hint, r) : "", r.s + "!" + r.r);
@@ -1385,7 +1389,7 @@
     var keep = feedKeep(r);
     var main = r.in.filter(function (f) { return keep(f) && up(f); }), more = r.in.filter(function (f) { return keep(f) && !up(f); }), single = r.in.length === 1;
     if (notUsed(r)) { main = [useField(r)]; more = []; }
-    var st = rowStatus(r) || ISSUE_AT[rowId(r)] || null, key = r.s + "!" + r.r, open = D.open[key];
+    var st = QUIET ? null : (rowStatus(r) || ISSUE_AT[rowId(r)] || null), key = r.s + "!" + r.r, open = D.open[key];
     if (!open && st && st.lv === "BLOCK") { var tc = targetCell({ row: r }); if (tc && more.some(function (f) { return f.c === tc; })) open = true; }
     var stHtml = st ? '<span class="lv lv-' + st.lv.toLowerCase() + '" title="' + esc(st.m) + '">' + st.lv + "</span>" : "";
     var h = '<div id="' + rowId(r) + '" class="drow' + (st ? " is-" + st.lv.toLowerCase() : "") + (main.length === 1 && main[0].t !== "text" ? " one" : "") + '">' +
@@ -1553,6 +1557,7 @@
     var t;
     if (busy) t = '<span class="status">Calculating…</span>';
     else if (RES) t = '<div class="dpcf">' + RES.pcf.toFixed(3) + "<small>t CO₂e / t " + grade() + "</small></div>" + '<span class="status">' + esc(RES.status.replace(/^CALCULATION /, "").toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); })) + "</span>";
+    else if (!shownIssues(D.step) && D.step < LAST) t = '<div class="dpcf">—<small>your footprint appears here once the steps are filled in</small></div>';
     else t = '<div class="dpcf">—<small>footprint appears when nothing blocks</small></div><span class="status" style="background:#FBF3E4">' + esc((ERR || "Waiting for inputs").replace(/^BLOCKED — /, "Blocked: ")) + "</span>";
     el.innerHTML = t;
   }
@@ -1575,7 +1580,7 @@
     if (!SPEC) { main.innerHTML = '<div class="card panel"><p class="empty">Loading the workbook…</p></div>'; return; }
     // sidebar
     aside.innerHTML = '<div class="block" style="padding-bottom:4px"><button type="button" class="linkbtn" id="d-menu">← Back to the start (online form or Excel template)</button></div><ol class="steps">' + STEPS.map(function (s) {
-      var st = stepState(s.n), cnt = s.n < LAST && WB && s.n <= D.max ? stepIssues(s.n).filter(function (i) { return i.lv === "BLOCK"; }).length : 0;
+      var st = stepState(s.n), cnt = s.n < LAST && WB && s.n <= D.max && shownIssues(s.n) ? stepIssues(s.n).filter(function (i) { return i.lv === "BLOCK"; }).length : 0;
       return '<li><button type="button" data-step="' + s.n + '" class="st-' + st + (D.step === s.n ? " on" : "") + '"' + (st === "locked" ? " disabled" : "") + ">" +
         '<span class="sn">' + (st === "ok" ? "✓" : st === "block" ? "!" : s.n) + "</span><span>" + esc(s.t) + (cnt ? "<small>" + cnt + " to fix</small>" : "") + "</span></button></li>";
     }).join("") + '</ol><div class="block dfiles"><label class="linkbtn" for="d-file2" style="cursor:pointer">Open a filled template (.xlsx)</label><input type="file" id="d-file2" accept=".xlsx,.xlsm" hidden>' +
@@ -1609,17 +1614,20 @@
       main.innerHTML = h; paintStrip(); return;
     }
     var issues = D.step < LAST ? stepIssues(D.step) : [], blocks = issues.filter(function (i) { return i.lv === "BLOCK"; });
+    QUIET = D.step < LAST && !shownIssues(D.step);
+    var shownList = QUIET ? [] : issues;
     ISSUE_AT = {};
     issues.forEach(function (i) { if (i.row) { var k = rowId(i.row), o = ISSUE_AT[k]; if (!o || (o.lv !== "BLOCK" && i.lv === "BLOCK")) ISSUE_AT[k] = { lv: i.lv === "BLOCK" ? "BLOCK" : "WARN", m: i.m }; } });
     h += '<div class="card dstrip-card"><div id="dstrip" class="dstrip"></div></div>';
     h += noticeHtml();
+    h += prefillBanner(D.step);
     if (cur("3 Setup!C46") === "Example case") h += '<div class="dnotice"><span><b>Worked-example mode.</b> You are editing an illustrative plant; results are labelled EXAMPLE and cannot be sent to BEST. When the data is yours, switch to your-own-data mode: the workbook then checks that no example values are left.</span><button type="button" class="linkbtn" id="d-mine">Switch to my own data</button></div>';
-    var preB = prefillBanner(D.step) + (D.step < FSTEP ? reqProgress(D.step) : "");
-    h += '<div class="card panel"><p class="dstep">Step ' + s.n + " of " + LAST + "</p><h2>" + esc(s.t) + '</h2><p class="sub">' + esc(s.d) + "</p>" + preB + (D.step < LAST ? issueList(issues) : "") + stepBody(D.step);
+    var preB = (D.step < FSTEP ? reqProgress(D.step) : "");
+    h += '<div class="card panel"><p class="dstep">Step ' + s.n + " of " + LAST + "</p><h2>" + esc(s.t) + '</h2><p class="sub">' + esc(s.d) + "</p>" + preB + (D.step < LAST ? issueList(shownList) : "") + stepBody(D.step);
     if (D.step < LAST) {
       h += '<div class="dnav">' + (D.step > 1 ? '<button type="button" class="btn btn-ghost" data-step="' + (D.step - 1) + '">← Back</button>' : "<span></span>") +
-        "<div>" + (blocks.length ? '<span class="dblock">' + blocks.length + " item" + (blocks.length > 1 ? "s" : "") + ' to fix before continuing · <button type="button" class="linkbtn" id="d-skip">continue anyway</button></span>' : "") +
-        '<button type="button" class="btn btn-primary" id="d-next"' + (blocks.length || busy ? " disabled" : "") + ">" + (D.step === DQ_STEP ? "Review" : "Continue") + " →</button></div></div>";
+        "<div>" + (blocks.length && !QUIET ? '<span class="dblock">' + blocks.length + " item" + (blocks.length > 1 ? "s" : "") + ' to fix before continuing · <button type="button" class="linkbtn" id="d-skip">continue anyway</button></span>' : "") +
+        '<button type="button" class="btn btn-primary" id="d-next"' + ((blocks.length && !QUIET) || busy ? " disabled" : "") + ">" + (D.step === DQ_STEP ? "Review" : "Continue") + " →</button></div></div>";
     }
     h += "</div>";
     if (D.step === LAST && RES) h += submitPanel();
@@ -1682,6 +1690,11 @@
     if (b.id === "d-facview") { D.view = D.view === "factors" ? null : "factors"; save(); paint(); window.scrollTo(0, 0); return; }
     if (b.id === "d-facback") { D.view = null; save(); paint(); window.scrollTo(0, 0); return; }
     if (b.dataset.step) { D.view = null; var n = +b.dataset.step; if (n <= D.max || n === D.step - 1) { D.step = n; save(); paint(); window.scrollTo(0, 0); } e.stopPropagation(); return; }
+    if (b.id === "d-next" && !shownIssues(D.step)) {   // first try: show what is missing instead of moving on
+      var bl = stepIssues(D.step).filter(function (i) { return i.lv === "BLOCK"; });
+      D.tried = D.tried || {}; D.tried[D.step] = 1;
+      if (bl.length) { save(); paint(); var di = document.querySelector(".dissues"); if (di) di.scrollIntoView({ block: "start", behavior: "smooth" }); e.stopPropagation(); return; }
+    }
     if (b.id === "d-next" || b.id === "d-skip") { D.step = Math.min(LAST, D.step + 1); D.max = Math.max(D.max, D.step); save(); paint(); window.scrollTo(0, 0); e.stopPropagation(); return; }
     if (b.dataset.jump) {
       var cj = b.dataset.cellj, f = cj && FIELD[cj];
