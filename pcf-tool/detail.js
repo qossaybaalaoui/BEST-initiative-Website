@@ -412,9 +412,9 @@
     });
   }
   function saveXlsx(blank, example) {
-    if (example) { var nm = "BEST_PE_PCF_Worked_Example.xlsx"; D.notice = { kind: "info", text: "Preparing the filled example…" }; paint();
+    if (example) { var nm = "BEST_PE_PCF_Template_prefilled.xlsx"; D.notice = { kind: "info", text: "Preparing the filled example…" }; paint();
       Promise.all([buildWorkbook(exampleInputs()), DL]).then(function (a) { if (!a[1]) throw new Error("saving files is not available in this view"); return a[0].arrayBuffer().then(function (b) { return a[1].save({ filename: nm, data: new Uint8Array(b) }); }); })
-        .then(function () { D.notice = { kind: "ok", text: "Saved “" + nm + "”: the illustrative plant, filled in. Replace its values with yours, or use it to see how the template is filled." }; paint(); })
+        .then(function () { D.notice = { kind: "ok", text: "Saved “" + nm + "”: the template pre-filled with the BEST reference plant. Replace its values with your plant's data, then upload it here." }; paint(); })
         .catch(function (e) { D.notice = { kind: "err", text: "Not saved: " + (e && e.message || e) + "." }; paint(); });
       return; }
     var name = blank ? "BEST_PE_PCF_Template.xlsx" : "BEST_PE_PCF_" + String(cur("3 Setup!C6") || "my plant").replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "_").slice(0, 40) + ".xlsx";
@@ -1594,8 +1594,8 @@
           (nIn ? '<span class="choice-acts"><button type="button" class="btn btn-primary" id="d-online">Continue where you left off (step ' + D.step + ')</button><button type="button" class="linkbtn" id="d-clear">Start a new blank form</button></span>'
                : '<span class="choice-acts"><button type="button" class="btn btn-primary" id="d-online">Start online</button></span>') + "</div>" +
         '<div class="choice"><b>Fill the Excel template</b><span>Work offline with your team in the Excel template, then upload it here. The file is read in your browser and never sent anywhere; you then review it step by step.</span>' +
-          '<ol class="choice-steps"><li>Download the template' + (tplOK ? ': <button type="button" class="linkbtn" id="d-blank2">blank</button> · <button type="button" class="linkbtn" id="d-exxl">filled example</button>' : (ETH ? ' — the ethylene Excel file will be available here soon' : ' — not available in this view')) + "</li>" +
-          "<li>Fill the yellow cells (green cells are editable defaults)</li><li>Upload it: " + '<label class="linkbtn" for="d-file" style="cursor:pointer">choose your .xlsx file</label></li></ol></div></div>' +
+          '<ol class="choice-steps"><li>Download the template, pre-filled with the BEST reference plant' + (tplOK ? '<span class="choice-acts"><button type="button" class="btn btn-primary" id="d-exxl">Download the pre-filled template</button><button type="button" class="linkbtn" id="d-blank2">or a blank one</button></span>' : (ETH ? ' — the ethylene Excel file will be available here soon' : ' — not available in this view')) + "</li>" +
+          "<li>Replace the reference values with your plant's data in the yellow cells (green cells are editable defaults)</li><li>Upload it: " + '<label class="linkbtn" for="d-file" style="cursor:pointer">choose your .xlsx file</label></li></ol></div></div>' +
         '<input type="file" id="d-file" accept=".xlsx,.xlsm" hidden>' + noticeHtml() +
         '<p class="note" style="margin:12px 0 0">Want to see how it works first? <button type="button" class="linkbtn" id="d-example2">Load the worked example</button> (illustrative HDPE plant).</p></div>';
       main.innerHTML = ETH ? ethWords(h) : h; return;
