@@ -1526,26 +1526,46 @@
       var Q3 = ["Yes — verification reference held", "No", "Unknown"];
       var sel = function (col, d, list, cv) { return '<select data-cell="' + D8 + col + d.row + '" data-fid="' + esc(d.fid) + '"><option value="">—</option>' + list.map(function (o) { return "<option" + (o === cv ? " selected" : "") + ">" + esc(o) + "</option>"; }).join("") + "</select>"; };
       var th2 = function (t, tip) { return '<th><span class="hasnote" data-tip="' + esc(tip) + '">' + esc(t) + "</span></th>"; };
-      h += '<h3 class="dsec">Each emission source, largest first</h3><p class="dhint">Three questions per source. “Unknown” is an answer; blank is not. The factor and its source are filled in automatically.</p>' +
-        '<div class="ftable-w"><table class="ftable"><thead><tr><th>Emission source</th><th>Share</th>' +
+      var FULL = !!D.open.dqFull, NC = FULL ? 14 : 8;
+      var mark = function (v, tip) { return v === 1 ? '<span class="crit ok" data-tip="' + esc(tip) + '">✓</span>' : v === 0 ? '<span class="crit no" data-tip="' + esc(tip) + '">✗</span>' : '<span class="note">—</span>'; };
+      h += '<h3 class="dsec">Each emission source, largest first</h3><p class="dhint">Three questions per source. “Unknown” is an answer; blank is not. The factor and its source are filled in automatically.' +
+        ' <button type="button" class="linkbtn" data-open="dqFull">' + (FULL ? "Simple view" : "Detailed view (as in Excel): see how each score is calculated") + "</button></p>" +
+        '<div class="ftable-w"><table class="ftable dqt' + (FULL ? " full" : "") + '"><thead><tr><th>Emission source</th><th>Share</th>' +
         th2("Factor used", "Which factor the calculation used: the BEST library, your supplier factor (step 10), your plant's measured data, or an estimate. Hover the value for its ID and source.") +
         th2("Technology matches your route?", "Does the factor represent the technology actually used (e.g. a naphtha cracker for naphtha-based ethylene)?") +
         th2("How were the activity data obtained?", "How the quantity (tonnes, GJ, MWh …) was obtained: metered, calculated from measurements, annualised, or estimated.") +
         th2("Independently verified?", "Have the quantity and the factor been checked by a third party (auditor, verifier)?") +
-        th2("Score (1–5)", "Data quality rating of this source: 1 = best, 5 = weakest.") + "<th></th></tr></thead><tbody>";
+        (FULL ? th2("Time", "Met when the factor's data year is no later than your reporting year and at most 3 years before it. Your own measurements count as current.") +
+          th2("Geography", "Met when the factor represents your country (or the producing site for a supplier factor), or does not depend on region.") +
+          th2("Technology", "Met when you answered “Yes — same technology / route” (your own plant measurements always meet it; estimates never do).") +
+          th2("Precision", "Met when the activity data are metered or calculated from measurements AND the factor is a site measurement, a supplier-specific PCF or a physical property — not an industry average.") +
+          th2("Criteria met", "How many of the four criteria are met (0–4).") : "") +
+        th2("Score (1–5)", "Data quality rating of this source: 0 criteria → 5, 1 → 4, 2 → 3, 3 or 4 → 2, 4 and verified → 1.") +
+        (FULL ? th2("Data type", "Data-type tier of the factor (1 = verified site data … 5 = estimate), as in the TfS data-quality table.") : "") + "<th></th></tr></thead><tbody>";
       q.dq.slice().sort(function (a, b) { return b.share - a.share; }).forEach(function (d) {
         var C = function (col) { var k = D8 + col + d.row; return (k in D.inputs) ? D.inputs[k] : d[col]; };
         var kind = /^OVR/.test(d.fid) ? "Your supplier factor" : /^OWN/.test(d.fid) ? "Your own factor" : /^SITE/.test(d.fid) ? "Your measured data" : /^EST/.test(d.fid) ? "Estimate" : "BEST library";
         var more = dqFields(d.row), key = "dq" + d.row, open = D.open[key], st = String(d.status || "");
         h += '<tr class="' + (/Incomplete|not/i.test(st) && !/Complete$/.test(st) ? "is-warn" : "") + '"><td class="fname">' + esc(d.n.split(" (")[0]) + (st && st !== "Complete" ? '<span class="fmsg lv-warn">' + esc(human(st)) + "</span>" : "") + "</td>" +
           '<td style="white-space:nowrap">' + (d.share * 100).toFixed(d.share < 0.01 ? 2 : 1) + " %</td>" +
-          '<td><span class="hasnote" data-tip="' + esc("Factor ID: " + (d.fid || "—") + "\nSource: " + human(d.src || "—")) + '">' + esc(kind) + "</span>" + dqLinks(d) + "</td>" +
+          '<td><span class="hasnote" data-tip="' + esc("Factor ID: " + (d.fid || "—") + "\nSource: " + human(d.src || "—")) + '">' + esc(kind) + "</span>" +
+            (FULL ? '<span class="fmsg" style="color:var(--muted)">' + esc(human([val(D8 + "F" + d.row), d.fid, val(D8 + "I" + d.row)].filter(function (x) { return x != null && x !== ""; }).join(" · "))) + "</span>" : "") + dqLinks(d) + "</td>" +
           "<td>" + sel("J", d, Q1, C("J")) + "</td><td>" + sel("K", d, Q2, C("K")) + "</td><td>" + sel("L", d, Q3, C("L")) + "</td>" +
-          "<td><b>" + (d.dqr === "" || d.dqr == null ? "—" : (+d.dqr).toFixed(0)) + "</b></td>" +
+          (FULL ? (function () {
+            var src = human(String(val(D8 + "H" + d.row) || "")), yr = /data year:\s*([^·]*)/.exec(src);
+            return "<td>" + mark(val(D8 + "Q" + d.row), "Factor data year: " + (yr ? yr[1].trim() : "see source") + " · reporting year " + (cur("3 Setup!C9") || "—")) + "</td>" +
+              "<td>" + mark(val(D8 + "R" + d.row), "Factor geography: " + (val(D8 + "I" + d.row) || "—") + " · plant in " + (cur("3 Setup!C7") || "—")) + "</td>" +
+              "<td>" + mark(val(D8 + "S" + d.row), "Your answer: " + (C("J") || "not answered")) + "</td>" +
+              "<td>" + mark(val(D8 + "T" + d.row), "Activity data: " + (C("K") || "not answered")) + "</td>" +
+              "<td><b>" + (val(D8 + "U" + d.row) === "" || val(D8 + "U" + d.row) == null ? "—" : val(D8 + "U" + d.row)) + "</b> / 4</td>";
+          })() : "") +
+          "<td><b>" + (d.dqr === "" || d.dqr == null ? "—" : (+d.dqr).toFixed(0)) + "</b>" + (FULL && (+d.dqr) === 1 ? '<span class="fmsg lv-ok">verified</span>' : "") + "</td>" +
+          (FULL ? "<td>" + esc(val(D8 + "W" + d.row) == null ? "—" : String(val(D8 + "W" + d.row))) + "</td>" : "") +
           "<td>" + (more.length ? '<button type="button" class="linkbtn" data-open="' + key + '">' + (open ? "Hide" : "Details") + "</button>" : "") + "</td></tr>";
-        if (open && more.length) h += '<tr><td colspan="8"><p class="dhint" style="margin:0 0 6px">Optional. Q4–Q6 only matter for your own or a supplier factor. The compatibility checks confirm the factor uses the same boundary, GWP basis and units as the calculation.</p><div class="dgrid more">' + more.map(function (f) { return control(f, false); }).join("") + "</div></td></tr>";
+        if (open && more.length) h += '<tr><td colspan="' + NC + '"><p class="dhint" style="margin:0 0 6px">Optional. Q4–Q6 only matter for your own or a supplier factor. The compatibility checks confirm the factor uses the same boundary, GWP basis and units as the calculation.</p><div class="dgrid more">' + more.map(function (f) { return control(f, false); }).join("") + "</div></td></tr>";
       });
       h += "</tbody></table></div>";
+      if (FULL) h += '<p class="note" style="margin:6px 0 0">Score = criteria met: 0 → 5, 1 → 4, 2 → 3, 3 → 2, 4 → 2, and 4 + independently verified → 1. Overall = average of the scores weighted by each source\'s emissions. Hover ✓ / ✗ to see why.</p>';
     }
     if (rows.length) h += tableStep(DQ_STEP, rows);
     return h;
