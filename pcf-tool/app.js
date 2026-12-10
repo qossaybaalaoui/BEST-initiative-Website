@@ -11,8 +11,8 @@
     pcf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'
   };
 
-  var REGIONS = ["North America", "China", "Europe", "Middle East / GCC"];   // Faraj's list (Setup C16)
-  var ETH_SOURCES = [   // Faraj's list (Setup C30 · Sheet 10 B.1)
+  var REGIONS = ["North America", "China", "Europe", "Middle East / GCC"];   // the list (Setup C16)
+  var ETH_SOURCES = [   // the list (Setup C30 · Sheet 10 B.1)
     "Supplier-specific verified PCF",
     "Regional average — supplier unknown",
     "Steam cracking — light gas feed (ethane, propane, butane, NGL)",
@@ -214,7 +214,7 @@
   }
   function f2(x) { return x == null ? "—" : (Math.abs(x) >= 10 ? x.toFixed(1) : x.toFixed(2)); }
 
-  /* Tier map: same idea as Faraj's chart 6 — bands BEST | BETTER | GOOD | above range, with your value */
+  /* Tier map: same idea as the chart 6 — bands BEST | BETTER | GOOD | above range, with your value */
   function drawTierMap(el, R) {
     var st = R.st; if (!st.tiers) { el.innerHTML = '<p class="empty">Not enough published values for ' + esc(R.grade) + " to set tiers.</p>"; return; }
     var t = st.tiers, refs = [];   // literature reference values are no longer drawn on the tier map (thresholds only)
@@ -359,7 +359,7 @@
   function colLegend(unit, col) {
     return '<div class="legend"><span><i style="background:' + col + ';border-radius:2px"></i>' + unit + ' (left axis)</span><span><i style="background:#F2A541;border-radius:2px"></i>t CO₂e / yr (right axis)</span></div>';
   }
-  /* Column chart like Faraj's Sheet 9 charts: per-tonne bars (left axis) beside per-year bars (right axis) */
+  /* Column chart like the Sheet 9 charts: per-tonne bars (left axis) beside per-year bars (right axis) */
   function drawCols(el, rows, col, unit) {
     var W = el.clientWidth || 700, L = 48, Rr = 62, T = 14;
     var g0 = (W - L - Rr) / rows.length, tilt = g0 < 90;              // angle the labels when the columns are narrow
@@ -444,7 +444,7 @@
   var ro = new ResizeObserver(function () { if (!DB) return; if (S.mode === "bench") drawBench(); else if (S.mode === "full") DET().redraw(); });
 
 
-  /* ---------- quick calculation: Faraj's Excel model run by the engine ---------- */
+  /* ---------- quick calculation: the Excel model run by the engine ---------- */
   /* Small inputs scaled with production (catalysts, chemicals, co-products, flare, waste, water, nitrogen). */
   var SCALES = {};
   SCALES.eth = (function () {

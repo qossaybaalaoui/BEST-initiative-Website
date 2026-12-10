@@ -1,5 +1,5 @@
 /* BEST Chemicals — Detailed assessment (step-by-step form).
-   Every field is a cell of Faraj's PE V3 workbook (spec-pe.json, generated from the workbook).
+   Every field is a cell of the PE V3 workbook (spec-pe.json, generated from the workbook).
    The engine recalculates the whole workbook after each change; row statuses (BLOCK / WARN / OK)
    come from the workbook's own checks. Nothing leaves the browser. */
 (function () {
@@ -302,7 +302,7 @@
       return sheets;
     });
   }
-  /* ---------- writing the user's data back into Faraj's workbook (.xlsx) ---------- */
+  /* ---------- writing the user's data back into the workbook (.xlsx) ---------- */
   var CRC = (function () { var t = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
   function crc32(u8) { var c = 0xFFFFFFFF; for (var i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
   function deflate(u8) {
@@ -376,7 +376,7 @@
     return new XMLSerializer().serializeToString(doc);
   }
   var TPLXLSX = null;
-  function templateBytes() {   // Faraj's blank PE V3 workbook, shipped base64-encoded (the viewer serves no .xlsx files)
+  function templateBytes() {   // the blank PE V3 workbook, shipped base64-encoded (the viewer serves no .xlsx files)
     return fetch(CFG.xlsx).then(function (r) { if (!r.ok) throw new Error("template not found"); return r.text(); }).then(function (t) {
       var bin = atob(t.trim()), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer;
     });
@@ -411,7 +411,12 @@
       }).then(zip);
     });
   }
-  function saveXlsx(blank) {
+  function saveXlsx(blank, example) {
+    if (example) { var nm = "BEST_PE_PCF_Calculator_V3_Worked_Example.xlsx"; D.notice = { kind: "info", text: "Preparing the filled example…" }; paint();
+      Promise.all([buildWorkbook(exampleInputs()), DL]).then(function (a) { if (!a[1]) throw new Error("saving files is not available in this view"); return a[0].arrayBuffer().then(function (b) { return a[1].save({ filename: nm, data: new Uint8Array(b) }); }); })
+        .then(function () { D.notice = { kind: "ok", text: "Saved “" + nm + "”: the illustrative plant, filled in. Replace its values with yours, or use it to see how the template is filled." }; paint(); })
+        .catch(function (e) { D.notice = { kind: "err", text: "Not saved: " + (e && e.message || e) + "." }; paint(); });
+      return; }
     var name = blank ? "BEST_PE_PCF_Calculator_V3_Template.xlsx" : "BEST_PE_PCF_" + String(cur("3 Setup!C6") || "my plant").replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "_").slice(0, 40) + ".xlsx";
     D.notice = { kind: "info", text: blank ? "Preparing the blank template…" : "Writing your data into the BEST workbook…" }; paint();
     var built = blank ? templateBytes().then(function (b) { return new Blob([b]); }) : buildWorkbook(D.inputs);
@@ -489,12 +494,12 @@
     }).catch(function (e) { D.notice = { kind: "err", text: "Could not read “" + file.name + "”: " + e.message }; paint(); });
   }
 
-  /* ---------- pre-fill from Faraj's China HDPE gas-phase data (a starting point the user then checks) ---------- */
+  /* ---------- pre-fill from the China HDPE gas-phase data (a starting point the user then checks) ---------- */
   var PRE_ROUTE = ETH ? "Ethane steam cracking" : "HDPE — Gas Phase Process";
   var PRE_NAME = ETH ? "US Gulf Coast ethane cracker" : "China HDPE gas-phase plant", PRE_SHORT = ETH ? "US ethane cracker" : "China HDPE plant";
   var PRE_SKIP = /^3 Setup!C(9|10|11|12|13|46)$/;   // contact, dates and data mode stay the user's
   var PRE_ID = { "3 Setup!C6": "Your facility name (replace)", "3 Setup!C25": ETH ? "Reference ethylene specification / CoA (replace with yours)" : "Reference grade CoA (replace with your CoA number)" };
-  function preText(k, v) {   // Faraj's notes say "example": keep what they describe, say where they come from
+  function preText(k, v) {   // the notes say "example": keep what they describe, say where they come from
     if (PRE_ID[k]) return PRE_ID[k];
     var t = String(v).replace(/\s*[—–-]?\s*\(?\b(example case|example values?|example|illustrative)\b\)?/gi, "").replace(/\s*[—–-]\s*$/, "").trim();
     return (t ? t + " — " : "") + "BEST reference data (" + PRE_SHORT + "), replace with your source";
@@ -510,7 +515,7 @@
       D.inputs[k] = v; if (v !== null) { D.pre[k] = 1; n++; }
     });
     D.inputs["3 Setup!C46"] = "User data"; D.prefilled = true;
-    D.notice = { kind: "ok", text: n + " values pre-filled from Faraj's " + PRE_NAME + ", including placeholder names and sources so nothing blocks. They are marked “pre-filled”: replace each one with your plant's data. Fields he left empty stay empty." };
+    D.notice = { kind: "ok", text: n + " values pre-filled from the BEST reference data (" + PRE_NAME + "), including placeholder names and sources so nothing blocks. They are marked “pre-filled”: replace each one with your plant's data. Fields left empty in the reference data stay empty." };
   }
   function unprefill() {
     Object.keys(D.pre || {}).forEach(function (k) { delete D.inputs[k]; });
@@ -519,10 +524,10 @@
   function prefillBanner(n) {
     if (n < 2 || n > 10) return "";
     var route = cur("3 Setup!C17");
-    if (D.prefilled) return '<div class="dnotice pre"><span>Fields marked <i class="dpre">pre-filled</i> come from Faraj\'s ' + PRE_NAME + '. Replace them with your own figures.</span><button type="button" class="linkbtn" id="d-unpre">Remove pre-filled values</button></div>';
+    if (D.prefilled) return '<div class="dnotice pre"><span>Fields marked <i class="dpre">pre-filled</i> come from the BEST reference data (' + PRE_NAME + '). Replace them with your own figures.</span><button type="button" class="linkbtn" id="d-unpre">Remove pre-filled values</button></div>';
     if (cur("3 Setup!C46") === "Example case" || !route) return "";
-    if (route === PRE_ROUTE) return '<div class="dnotice pre"><span><b>Start from reference data?</b> Fill the form with Faraj\'s ' + PRE_NAME + ' (quantities, energy, waste, factors) and then change what differs at your plant. Names and evidence references get clearly marked placeholders; what you have typed is kept.</span><button type="button" class="btn btn-primary" id="d-pre">Pre-fill</button></div>';
-    return n === 2 ? '<p class="note" style="margin:0 0 8px">Reference data to pre-fill the form exists so far only for ' + PRE_ROUTE + ' (Faraj\'s ' + PRE_NAME + ').</p>' : "";
+    if (route === PRE_ROUTE) return '<div class="dnotice pre"><span><b>Start from reference data?</b> Fill the form with the BEST reference data for a ' + PRE_NAME + ' (quantities, energy, waste, factors) and then change what differs at your plant. Names and evidence references get clearly marked placeholders; what you have typed is kept.</span><button type="button" class="btn btn-primary" id="d-pre">Pre-fill</button></div>';
+    return n === 2 ? '<p class="note" style="margin:0 0 8px">Reference data to pre-fill the form exists so far only for ' + PRE_ROUTE + ' (' + PRE_NAME + ').</p>' : "";
   }
 
   /* ---------- engine ---------- */
@@ -1569,7 +1574,7 @@
     var aside = $("blocks"), main = $("results");
     if (!SPEC) { main.innerHTML = '<div class="card panel"><p class="empty">Loading the workbook…</p></div>'; return; }
     // sidebar
-    aside.innerHTML = '<ol class="steps">' + STEPS.map(function (s) {
+    aside.innerHTML = '<div class="block" style="padding-bottom:4px"><button type="button" class="linkbtn" id="d-menu">← Back to the start (online form or Excel template)</button></div><ol class="steps">' + STEPS.map(function (s) {
       var st = stepState(s.n), cnt = s.n < LAST && WB && s.n <= D.max ? stepIssues(s.n).filter(function (i) { return i.lv === "BLOCK"; }).length : 0;
       return '<li><button type="button" data-step="' + s.n + '" class="st-' + st + (D.step === s.n ? " on" : "") + '"' + (st === "locked" ? " disabled" : "") + ">" +
         '<span class="sn">' + (st === "ok" ? "✓" : st === "block" ? "!" : s.n) + "</span><span>" + esc(s.t) + (cnt ? "<small>" + cnt + " to fix</small>" : "") + "</span></button></li>";
@@ -1579,10 +1584,16 @@
     // main
     var s = STEPS[D.step - 1], h = "";
     if (!D.started) {
-      h += '<div class="card panel choose"><h2>How do you want to enter your data?</h2><p class="sub">Both give the same result. The calculation follows Faraj\'s BEST PE V3 workbook cell by cell.</p><div class="choices">' +
-        '<button type="button" class="choice" id="d-online"><b>Fill in online</b><span>Twelve short steps. Only the lines that apply to your route are shown. Each step is checked before you continue.</span></button>' +
-        '<label class="choice" for="d-file"><b>Upload a filled template</b><span>Fill Faraj\'s BEST PE V3 Excel workbook with your team, then open it here. The file is read in your browser and never sent anywhere; you then review it step by step.</span><em class="go">Choose .xlsx file</em></label></div>' +
-        '<input type="file" id="d-file" accept=".xlsx,.xlsm" hidden>' + (HAS_DL ? '<p class="note" style="margin:12px 0 0">Need the workbook? <button type="button" class="linkbtn" id="d-blank2">Download the blank BEST PE V3 template</button></p>' : "") + noticeHtml() +
+      var nIn = Object.keys(D.inputs || {}).filter(function (k) { return D.inputs[k] !== null && D.inputs[k] !== "" && !/^3 Setup!C(9|13|46)$/.test(k) && !(D.auto && D.auto[k]); }).length;
+      var tplOK = HAS_DL;
+      h += '<div class="card panel choose"><h2>How do you want to enter your data?</h2><p class="sub">Both give the same result. The calculation follows the BEST PE V3 workbook cell by cell.</p><div class="choices">' +
+        '<div class="choice"><b>Fill in online</b><span>Twelve short steps. Only the lines that apply to your route are shown. Each step is checked before you continue.</span>' +
+          (nIn ? '<span class="choice-acts"><button type="button" class="btn btn-primary" id="d-online">Continue where you left off (step ' + D.step + ')</button><button type="button" class="linkbtn" id="d-clear">Start a new blank form</button></span>'
+               : '<span class="choice-acts"><button type="button" class="btn btn-primary" id="d-online">Start online</button></span>') + "</div>" +
+        '<div class="choice"><b>Fill the Excel template</b><span>Work offline with your team in the BEST PE V3 Excel workbook, then upload it here. The file is read in your browser and never sent anywhere; you then review it step by step.</span>' +
+          '<ol class="choice-steps"><li>Download the template' + (tplOK ? ': <button type="button" class="linkbtn" id="d-blank2">blank</button> · <button type="button" class="linkbtn" id="d-exxl">filled example</button>' : (ETH ? ' — the ethylene Excel file will be available here soon' : ' — not available in this view')) + "</li>" +
+          "<li>Fill the yellow cells (green cells are editable defaults)</li><li>Upload it: " + '<label class="linkbtn" for="d-file" style="cursor:pointer">choose your .xlsx file</label></li></ol></div></div>' +
+        '<input type="file" id="d-file" accept=".xlsx,.xlsm" hidden>' + noticeHtml() +
         '<p class="note" style="margin:12px 0 0">Want to see how it works first? <button type="button" class="linkbtn" id="d-example2">Load the worked example</button> (illustrative HDPE plant).</p></div>';
       main.innerHTML = ETH ? ethWords(h) : h; return;
     }
@@ -1599,7 +1610,7 @@
     issues.forEach(function (i) { if (i.row) { var k = rowId(i.row), o = ISSUE_AT[k]; if (!o || (o.lv !== "BLOCK" && i.lv === "BLOCK")) ISSUE_AT[k] = { lv: i.lv === "BLOCK" ? "BLOCK" : "WARN", m: i.m }; } });
     h += '<div class="card dstrip-card"><div id="dstrip" class="dstrip"></div></div>';
     h += noticeHtml();
-    if (cur("3 Setup!C46") === "Example case") h += '<div class="dnotice"><span><b>Worked-example mode.</b> You are editing Faraj\'s illustrative plant; results are labelled EXAMPLE and cannot be sent to BEST. When the data is yours, switch to your-own-data mode: the workbook then checks that no example values are left.</span><button type="button" class="linkbtn" id="d-mine">Switch to my own data</button></div>';
+    if (cur("3 Setup!C46") === "Example case") h += '<div class="dnotice"><span><b>Worked-example mode.</b> You are editing an illustrative plant; results are labelled EXAMPLE and cannot be sent to BEST. When the data is yours, switch to your-own-data mode: the workbook then checks that no example values are left.</span><button type="button" class="linkbtn" id="d-mine">Switch to my own data</button></div>';
     var preB = prefillBanner(D.step) + (D.step < FSTEP ? reqProgress(D.step) : "");
     h += '<div class="card panel"><p class="dstep">Step ' + s.n + " of " + LAST + "</p><h2>" + esc(s.t) + '</h2><p class="sub">' + esc(s.d) + "</p>" + preB + (D.step < LAST ? issueList(issues) : "") + stepBody(D.step);
     if (D.step < LAST) {
@@ -1609,7 +1620,7 @@
     }
     h += "</div>";
     if (D.step === LAST && RES) h += submitPanel();
-    if (D.step === LAST) h += RES ? UI.calcPanelsFor(RES, { label: "your PCF, t CO₂e / t " + grade(), check: D.inputs["3 Setup!C46"] === "Example case" ? "Worked example (illustrative plant) — Faraj's workbook gives " + EXAMPLE_PCF.toFixed(3) + "." : "" }) : '<div class="card panel"><h2>No footprint yet</h2><p class="sub">The workbook\'s checks still block the calculation. Fix the blocking items listed above.</p></div>';
+    if (D.step === LAST) h += RES ? UI.calcPanelsFor(RES, { label: "your PCF, t CO₂e / t " + grade(), check: D.inputs["3 Setup!C46"] === "Example case" ? "Worked example (illustrative plant) — the BEST Excel workbook gives " + EXAMPLE_PCF.toFixed(3) + "." : "" }) : '<div class="card panel"><h2>No footprint yet</h2><p class="sub">The workbook\'s checks still block the calculation. Fix the blocking items listed above.</p></div>';
     main.innerHTML = ETH ? ethWords(h) : h;
     paintStrip();
     if (D.step === LAST && RES) UI.drawAll(RES);
@@ -1697,6 +1708,8 @@
     if (b.id === "d-unpre") { unprefill(); save(); recalc(true); paint(); return; }
     if (b.id === "d-save") { saveXlsx(false); return; }
     if (b.id === "d-blank" || b.id === "d-blank2") { saveXlsx(true); return; }
+    if (b.id === "d-exxl") { saveXlsx(false, true); return; }
+    if (b.id === "d-menu") { D.started = false; D.notice = null; save(); paint(); window.scrollTo(0, 0); return; }
     if (b.id === "d-send") { send(); return; }
     if (b.id === "d-dlres") {
       var su = submission(), lines = [["product", su.grade], ["route", su.route], ["country", su.country], ["city", su.city], ["reporting_year", su.year], ["latitude", su.lat], ["longitude", su.lon],
@@ -1706,7 +1719,7 @@
     }
     if (b.id === "d-dismiss") { D.notice = null; save(); paint(); return; }
     if (b.id === "d-online") { D.started = true; todayDefaults(); save(); recalc(true); paint(); return; }
-    if (b.id === "d-example" || b.id === "d-example2") { D.inputs = exampleInputs(); D.started = true; D.max = LAST; D.step = 1; D.lat = "30.27"; D.lon = "120.15"; D.notice = null; D.pre = {}; D.prefilled = false; save(); recalc(true); paint(); return; }
+    if (b.id === "d-example" || b.id === "d-example2") { D.inputs = exampleInputs(); D.started = true; D.max = LAST; D.step = 1; D.lat = ETH ? "29.73" : "30.27"; D.lon = ETH ? "-95.10" : "120.15"; D.notice = null; D.pre = {}; D.prefilled = false; save(); recalc(true); paint(); return; }
     if (b.id === "d-clear") { D = { inputs: {}, step: 1, max: 1, lat: "", lon: "", started: true, slots: {}, open: {}, dqr: {}, ver: 2 }; todayDefaults(); save(); recalc(true); paint(); return; }
   }, true);
   function isActive() { return !!(UI && UI.active()); }
