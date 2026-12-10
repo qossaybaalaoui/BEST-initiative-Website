@@ -530,7 +530,7 @@
       }
       var cats = []; for (q = 111; q <= 120; q++) { var cv = G("9 Results!C" + q); cats.push({ n: String(G("9 Results!B" + q)), v: typeof cv === "number" ? cv : null, share: +G("9 Results!D" + q) || 0 }); }
       var issues = []; for (q = 137; q <= 200; q++) { var m = G("9 Results!B" + q), lv = G("9 Results!H" + q); if (m) issues.push({ m: String(m), lv: String(lv || "") }); }
-      var quality = { overall: G(D + "D5"), cls: String(G(D + "E5") || "").replace(/\s*\(BEST PE [^)]*\)/g, ""), cover: G(D + "H5"), pds: G(D + "J5"),
+      var quality = { overall: G(D + "D5"), cls: String(G(D + "E5") || "").replace(/\s*\(BEST [^)]*\)/g, ""), cover: G(D + "H5"), pds: G(D + "J5"),
         lim: [6, 7, 8].map(function (x) { return String(G(D + "D" + x) || ""); }).filter(Boolean), dq: dq, cats: cats,
         resid: String(G("9 Results!C67") || ""), closure: String(G("9 Results!C69") || ""), issues: issues };
       return { pcf: pcf, status: status, grade: grade, wb: wb, terms: terms, stages: stages, notShown: notShown, fall: fall, prods: prods, quality: quality, excel: excel };

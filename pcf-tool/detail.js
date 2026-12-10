@@ -1495,6 +1495,20 @@
       '<tr><td class="fname">' + noteLabel("Latitude (decimal degrees)", tip, "coords") + '</td><td><input id="d-lat" data-coord="lat" inputmode="decimal" placeholder="e.g. 30.27" value="' + esc(D.lat) + '"></td></tr>' +
       '<tr><td class="fname">' + noteLabel("Longitude (decimal degrees)", tip, "coords2") + '</td><td><input id="d-lon" data-coord="lon" inputmode="decimal" placeholder="e.g. 120.15" value="' + esc(D.lon) + '"></td></tr></tbody></table></div>';
   }
+  /* Data quality → where the source's quantities and factor are entered */
+  var DQ_WHERE = [[/feedstock/i, 3, "4 Production Input", 17], [/hydrogen/i, 3, "4 Production Input", 22], [/diluent|solvent|\bICA\b|\bCTA\b/, 3, "4 Production Input", 23],
+    [/upstream of purchased fuels/i, 7, "5 Energy & Utilities", 68], [/fuel combustion/i, 7, "5 Energy & Utilities", 68], [/decoking|regenerator/i, 6, "4 Production Input", 148],
+    [/residual/i, 6, "4 Production Input", 246], [/^flare/i, 6, "4 Production Input", 180], [/non-co/i, 6, "4 Production Input", 171],
+    [/grid electricity/i, 7, "5 Energy & Utilities", 8], [/on-site (renewable|electricity)/i, 7, "5 Energy & Utilities", 13], [/steam/i, 7, "5 Energy & Utilities", 53],
+    [/catalyst/i, 4, "4 Production Input", 66], [/chemical|additive/i, 4, "4 Production Input", 88], [/refrigerant/i, 4, "4 Production Input", 108],
+    [/transport/i, 8, "6 Transport", 9], [/waste/i, 9, "7 Waste & CCUS", 7], [/water/i, 7, "5 Energy & Utilities", 84], [/gases/i, 7, "5 Energy & Utilities", 96], [/ccus/i, 9, "7 Waste & CCUS", 23]];
+  function dqLinks(d) {
+    var w = DQ_WHERE.filter(function (x) { return x[0].test(d.n); })[0], out = [];
+    var m = /^(?:OVR-)?B\d+[a-z]?-(\d+)/.exec(d.fid || ""), fr = m ? +m[1] : null;
+    if (fr && usedFactors().some(function (o) { return o.r === fr; })) out.push('<button type="button" class="linkbtn" data-facview="1" data-facrow="' + fr + '" data-tip="Open step 10 at this factor: enter a verified supplier factor (with its data year and source) to improve time, geography and precision.">Factor → step 10</button>');
+    if (w) out.push('<button type="button" class="linkbtn" data-goto="' + w[1] + '" data-gorow="' + esc("row-" + w[2].split(" ")[0] + "-" + w[3]) + '" data-tip="' + esc(/^SITE|^OWN/.test(d.fid || "") ? "Open the step where you entered this measured data." : /^EST/.test(d.fid || "") ? "Open the step where this estimate comes from." : "Open the step where the quantities of this source are entered (how they are measured is your answer to “How were the activity data obtained?”).") + '">' + (/^SITE|^OWN|^EST/.test(d.fid || "") ? "Data" : "Quantities") + " → step " + w[1] + "</button>");
+    return out.length ? '<span class="dqlinks">' + out.join("") + "</span>" : "";
+  }
   function dqrStep() {
     var h = "", D8 = "8 DQR Assessment!", rows = (ROWS_BY_STEP[DQ_STEP] || []).filter(shown);
     if (!RES) {
@@ -1525,7 +1539,7 @@
         var more = dqFields(d.row), key = "dq" + d.row, open = D.open[key], st = String(d.status || "");
         h += '<tr class="' + (/Incomplete|not/i.test(st) && !/Complete$/.test(st) ? "is-warn" : "") + '"><td class="fname">' + esc(d.n.split(" (")[0]) + (st && st !== "Complete" ? '<span class="fmsg lv-warn">' + esc(human(st)) + "</span>" : "") + "</td>" +
           '<td style="white-space:nowrap">' + (d.share * 100).toFixed(d.share < 0.01 ? 2 : 1) + " %</td>" +
-          '<td><span class="hasnote" data-tip="' + esc("Factor ID: " + (d.fid || "—") + "\nSource: " + human(d.src || "—")) + '">' + esc(kind) + "</span></td>" +
+          '<td><span class="hasnote" data-tip="' + esc("Factor ID: " + (d.fid || "—") + "\nSource: " + human(d.src || "—")) + '">' + esc(kind) + "</span>" + dqLinks(d) + "</td>" +
           "<td>" + sel("J", d, Q1, C("J")) + "</td><td>" + sel("K", d, Q2, C("K")) + "</td><td>" + sel("L", d, Q3, C("L")) + "</td>" +
           "<td><b>" + (d.dqr === "" || d.dqr == null ? "—" : (+d.dqr).toFixed(0)) + "</b></td>" +
           "<td>" + (more.length ? '<button type="button" class="linkbtn" data-open="' + key + '">' + (open ? "Hide" : "Details") + "</button>" : "") + "</td></tr>";
@@ -1622,7 +1636,7 @@
     h += noticeHtml();
     h += prefillBanner(D.step);
     if (cur("3 Setup!C46") === "Example case") h += '<div class="dnotice"><span><b>Worked-example mode.</b> You are editing an illustrative plant; results are labelled EXAMPLE and cannot be sent to BEST. When the data is yours, switch to your-own-data mode: the workbook then checks that no example values are left.</span><button type="button" class="linkbtn" id="d-mine">Switch to my own data</button></div>';
-    var preB = (D.step < FSTEP ? reqProgress(D.step) : "");
+    var preB = (D.from && D.from !== D.step && STEPS[D.from - 1] && D.step !== FSTEP ? '<p style="margin:0 0 8px"><button type="button" class="linkbtn" data-step="' + D.from + '">← Back to step ' + D.from + ", " + esc(STEPS[D.from - 1].t) + "</button></p>" : "") + (D.step < FSTEP ? reqProgress(D.step) : "");
     h += '<div class="card panel"><p class="dstep">Step ' + s.n + " of " + LAST + "</p><h2>" + esc(s.t) + '</h2><p class="sub">' + esc(s.d) + "</p>" + preB + (D.step < LAST ? issueList(shownList) : "") + stepBody(D.step);
     if (D.step < LAST) {
       h += '<div class="dnav">' + (D.step > 1 ? '<button type="button" class="btn btn-ghost" data-step="' + (D.step - 1) + '">← Back</button>' : "<span></span>") +
@@ -1680,6 +1694,12 @@
   document.addEventListener("click", function (e) {
     if (!isActive()) return;
     var b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.goto) {
+      D.from = D.step; D.view = null; D.step = +b.dataset.goto; save(); paint(); window.scrollTo(0, 0);
+      var gr = document.getElementById(b.dataset.gorow) || document.querySelector(".panel table.ftable");
+      if (gr) { gr.scrollIntoView({ block: "center" }); gr.classList.add("flash"); setTimeout(function () { gr.classList.remove("flash"); }, 1800); }
+      e.stopPropagation(); return;
+    }
     if (b.dataset.facview) {
       if (D.step !== FSTEP) D.facFrom = D.step;
       D.view = null; D.step = FSTEP; save(); paint(); window.scrollTo(0, 0);
@@ -1689,7 +1709,7 @@
     }
     if (b.id === "d-facview") { D.view = D.view === "factors" ? null : "factors"; save(); paint(); window.scrollTo(0, 0); return; }
     if (b.id === "d-facback") { D.view = null; save(); paint(); window.scrollTo(0, 0); return; }
-    if (b.dataset.step) { D.view = null; var n = +b.dataset.step; if (n <= D.max || n === D.step - 1) { D.step = n; save(); paint(); window.scrollTo(0, 0); } e.stopPropagation(); return; }
+    if (b.dataset.step) { D.view = null; D.from = null; var n = +b.dataset.step; if (n <= D.max || n === D.step - 1) { D.step = n; save(); paint(); window.scrollTo(0, 0); } e.stopPropagation(); return; }
     if (b.id === "d-next" && !shownIssues(D.step)) {   // first try: show what is missing instead of moving on
       var bl = stepIssues(D.step).filter(function (i) { return i.lv === "BLOCK"; });
       D.tried = D.tried || {}; D.tried[D.step] = 1;
