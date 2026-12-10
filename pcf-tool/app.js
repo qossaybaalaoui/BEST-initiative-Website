@@ -89,7 +89,7 @@
       $("lead").textContent = "Enter a product carbon footprint you already have. See its BEST / BETTER / GOOD tier and where it sits among published values for the same product.";
     } else if (S.mode === "full") {
       $("title").textContent = "Assess the footprint of my " + prod;
-      $("lead").textContent = "Enter your plant's data step by step, exactly as in the BEST " + (S.product === "PE" ? "PE V3" : "Ethylene V2") + " workbook. Each step is checked before you continue; the footprint, its tier and the charts are calculated in your browser.";
+      $("lead").textContent = "Enter your plant's data step by step, online or in the Excel template. Each step is checked before you continue; the footprint, its tier and the charts are calculated in your browser.";
     } else {
       $("title").textContent = (S.mode === "full" ? "Assess the footprint of my " : S.mode === "standard" ? "Calculate the footprint of my " : "Estimate the footprint of my ") + prod;
       $("lead").textContent = S.mode === "quick" ? "Enter about ten plant figures. The tool runs the BEST calculator on a complete base case, replaces the key inputs with yours and scales the rest to your production."
@@ -138,7 +138,8 @@
   if (!(window.claude && window.claude.use)) { var bd = document.querySelector(".badge"); if (bd) bd.textContent = "Preview"; }
   function DET() { return S.product === "Ethylene" && window.BestDetailEth ? window.BestDetailEth : window.BestDetail; }
   function renderInputs() {
-    var h = "";
+    var h = "", asideEl = document.querySelector("aside.inputs");
+    if (asideEl) asideEl.hidden = false; var lay = document.querySelector(".layout"); if (lay) lay.classList.remove("solo");   // the detailed start page hides them again
     $("in-title").textContent = S.mode === "full" ? "Steps" : "Your inputs";
     $("go-block").hidden = S.mode === "full";
     if (S.mode === "full") { $("reset").style.visibility = "hidden"; return; }

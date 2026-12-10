@@ -263,7 +263,7 @@
     return Promise.all([sheetPaths(z), entryText(z["xl/sharedStrings.xml"])]).then(function (a) {
       var sheets = a[0];
       var sst = a[1] ? kids(xml(a[1]), "si").map(function (si) { return kids(si, "t").filter(function (t) { return !t.closest || !t.closest("rPh"); }).map(function (t) { return t.textContent; }).join(""); }) : [];
-      if (!sheets["3 Setup"] || !sheets["4 Production Input"] || !sheets["8 Calc Engine"]) throw new Error("This workbook is not the BEST PE V3 calculator (sheets “3 Setup” and “4 Production Input” not found).");
+      if (!sheets["3 Setup"] || !sheets["4 Production Input"] || !sheets["8 Calc Engine"]) throw new Error("This workbook is not the BEST calculator for this product (sheets “3 Setup” and “4 Production Input” not found).");
       var names = Object.keys(wanted).filter(function (n) { return sheets[n] && z[sheets[n]]; });
       return Promise.all(names.map(function (n) { return entryText(z[sheets[n]]); })).then(function (texts) {
         var cells = {}, formulas = {};
@@ -376,7 +376,7 @@
     return new XMLSerializer().serializeToString(doc);
   }
   var TPLXLSX = null;
-  function templateBytes() {   // the blank PE V3 workbook, shipped base64-encoded (the viewer serves no .xlsx files)
+  function templateBytes() {   // the blank PE workbook, shipped base64-encoded (the viewer serves no .xlsx files)
     return fetch(CFG.xlsx).then(function (r) { if (!r.ok) throw new Error("template not found"); return r.text(); }).then(function (t) {
       var bin = atob(t.trim()), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer;
     });
@@ -412,12 +412,12 @@
     });
   }
   function saveXlsx(blank, example) {
-    if (example) { var nm = "BEST_PE_PCF_Calculator_V3_Worked_Example.xlsx"; D.notice = { kind: "info", text: "Preparing the filled example…" }; paint();
+    if (example) { var nm = "BEST_PE_PCF_Worked_Example.xlsx"; D.notice = { kind: "info", text: "Preparing the filled example…" }; paint();
       Promise.all([buildWorkbook(exampleInputs()), DL]).then(function (a) { if (!a[1]) throw new Error("saving files is not available in this view"); return a[0].arrayBuffer().then(function (b) { return a[1].save({ filename: nm, data: new Uint8Array(b) }); }); })
         .then(function () { D.notice = { kind: "ok", text: "Saved “" + nm + "”: the illustrative plant, filled in. Replace its values with yours, or use it to see how the template is filled." }; paint(); })
         .catch(function (e) { D.notice = { kind: "err", text: "Not saved: " + (e && e.message || e) + "." }; paint(); });
       return; }
-    var name = blank ? "BEST_PE_PCF_Calculator_V3_Template.xlsx" : "BEST_PE_PCF_" + String(cur("3 Setup!C6") || "my plant").replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "_").slice(0, 40) + ".xlsx";
+    var name = blank ? "BEST_PE_PCF_Template.xlsx" : "BEST_PE_PCF_" + String(cur("3 Setup!C6") || "my plant").replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "_").slice(0, 40) + ".xlsx";
     D.notice = { kind: "info", text: blank ? "Preparing the blank template…" : "Writing your data into the BEST workbook…" }; paint();
     var built = blank ? templateBytes().then(function (b) { return new Blob([b]); }) : buildWorkbook(D.inputs);
     Promise.all([built, DL]).then(function (a) {
@@ -1557,7 +1557,7 @@
     el.innerHTML = t;
   }
   function ethWords(h) {   // the form code was written for PE: say "ethylene" where it means the declared product
-    return h.replace(/BEST PE V3 workbook/g, "BEST Ethylene V2 workbook").replace(/BEST PE V3 Excel workbook/g, "BEST Ethylene V2 Excel workbook").replace(/the PE workbook/g, "the ethylene workbook")
+    return h.replace(/the PE workbook/g, "the ethylene workbook")
       .replace(/\bPE plant\b/g, "ethylene plant").replace(/per t PE\b/g, "per t ethylene").replace(/\(illustrative HDPE plant\)/g, "(illustrative ethane cracker, US Gulf Coast)")
       .replace(/the declared polyethylene/g, "the declared ethylene").replace(/The declared polyethylene/g, "The declared ethylene").replace(/\bPE process\b/g, "ethylene process");
   }
@@ -1583,14 +1583,17 @@
       '<p class="note" style="margin:6px 0 0">Your entries are kept in this browser only.</p></div>';
     // main
     var s = STEPS[D.step - 1], h = "";
+    var asideCard = aside && aside.closest("aside");
+    if (asideCard) asideCard.hidden = !D.started;
+    var lay = main.closest(".layout"); if (lay) lay.classList.toggle("solo", !D.started);
     if (!D.started) {
       var nIn = Object.keys(D.inputs || {}).filter(function (k) { return D.inputs[k] !== null && D.inputs[k] !== "" && !/^3 Setup!C(9|13|46)$/.test(k) && !(D.auto && D.auto[k]); }).length;
       var tplOK = HAS_DL;
-      h += '<div class="card panel choose"><h2>How do you want to enter your data?</h2><p class="sub">Both give the same result. The calculation follows the BEST PE V3 workbook cell by cell.</p><div class="choices">' +
+      h += '<div class="card panel choose"><h2>How do you want to enter your data?</h2><p class="sub">Both give the same result.</p><div class="choices">' +
         '<div class="choice"><b>Fill in online</b><span>Twelve short steps. Only the lines that apply to your route are shown. Each step is checked before you continue.</span>' +
           (nIn ? '<span class="choice-acts"><button type="button" class="btn btn-primary" id="d-online">Continue where you left off (step ' + D.step + ')</button><button type="button" class="linkbtn" id="d-clear">Start a new blank form</button></span>'
                : '<span class="choice-acts"><button type="button" class="btn btn-primary" id="d-online">Start online</button></span>') + "</div>" +
-        '<div class="choice"><b>Fill the Excel template</b><span>Work offline with your team in the BEST PE V3 Excel workbook, then upload it here. The file is read in your browser and never sent anywhere; you then review it step by step.</span>' +
+        '<div class="choice"><b>Fill the Excel template</b><span>Work offline with your team in the Excel template, then upload it here. The file is read in your browser and never sent anywhere; you then review it step by step.</span>' +
           '<ol class="choice-steps"><li>Download the template' + (tplOK ? ': <button type="button" class="linkbtn" id="d-blank2">blank</button> · <button type="button" class="linkbtn" id="d-exxl">filled example</button>' : (ETH ? ' — the ethylene Excel file will be available here soon' : ' — not available in this view')) + "</li>" +
           "<li>Fill the yellow cells (green cells are editable defaults)</li><li>Upload it: " + '<label class="linkbtn" for="d-file" style="cursor:pointer">choose your .xlsx file</label></li></ol></div></div>' +
         '<input type="file" id="d-file" accept=".xlsx,.xlsm" hidden>' + noticeHtml() +
