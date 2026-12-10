@@ -252,36 +252,40 @@
   }
 
   /* Peer distribution: every published value (Option A) as a point, box P25–P75, median, your value */
-  function drawPeers(el, R) {
+  function drawPeers(el, R) {   // one row per region (categories, not values, on the vertical axis); your value as a line across all rows
     var recs = R.recs, st = R.st; if (!recs.length) { el.innerHTML = '<p class="empty">No published values for this product.</p>'; return; }
-    var vals = recs.map(function (r) { return r.ci; });
     var lo = Math.min(0, st.p25 - (st.p75 - st.p25)), hi = Math.max(st.p75 + 1.5 * (st.p75 - st.p25), st.median * 2);
     if (R.pcf != null) { lo = Math.min(lo, R.pcf - 0.2); hi = Math.max(hi, R.pcf * 1.1); }
-    var W = el.clientWidth || 600, H = 150, L = 10, Rr = 10, cy = 66;
+    var regs = {}; recs.forEach(function (r) { var k = r.region || "Other"; regs[k] = (regs[k] || 0) + 1; });
+    var names = Object.keys(regs).sort(function (a, b) { return regs[b] - regs[a]; });
+    var W = el.clientWidth || 600, L = Math.min(150, W * 0.28), Rr = 14, rowH = 26, top = 22, allH = 40, H = top + names.length * rowH + allH + 26;
     var x = function (v) { return L + (v - lo) / (hi - lo) * (W - L - Rr); };
-    var s = '<svg viewBox="0 0 ' + W + " " + H + '" height="' + H + '" role="img" aria-label="Published values">';
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" height="' + H + '" role="img" aria-label="Published values by region">';
     var step = niceStep((hi - lo) / 6);
     for (var g = Math.ceil(lo / step) * step; g <= hi + 1e-9; g += step) {
-      s += '<line x1="' + x(g) + '" x2="' + x(g) + '" y1="18" y2="' + (H - 26) + '" stroke="#EEF1EF"/><text x="' + x(g) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#4A5A5C">' + (+g.toFixed(2)) + "</text>";
+      s += '<line x1="' + x(g) + '" x2="' + x(g) + '" y1="' + (top - 6) + '" y2="' + (H - 24) + '" stroke="#EEF1EF"/><text x="' + x(g) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#4A5A5C">' + (+g.toFixed(2)) + "</text>";
     }
-    if (st.tiers) {
-      s += '<rect x="' + x(st.p25) + '" y="' + (cy - 22) + '" width="' + Math.max(1, x(st.p75) - x(st.p25)) + '" height="44" fill="#E3F4EA" stroke="#9FDDBF" rx="6"/>' +
-        '<line x1="' + x(st.median) + '" x2="' + x(st.median) + '" y1="' + (cy - 22) + '" y2="' + (cy + 22) + '" stroke="#167A50" stroke-width="2.5"/>';
-    }
-    recs.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (r, i) {
-      var off = ((i * 37) % 11 - 5) * 3.2, inReg = R.region && r.region === R.region;
+    var dot = function (r, cy, big) {
       var tip = esc(r.ci + " kg CO₂e/kg · " + r.region + " · " + (r.evidenceType || "") + " · " + (r.source || ""));
-      if (r.ci < lo || r.ci > hi) {
-        var xe = r.ci < lo ? L + 4 : W - Rr - 4, d = r.ci < lo ? -1 : 1;
-        s += '<path data-tip="' + tip + '" d="M' + (xe + 6 * d) + "," + (cy + off) + " L" + (xe - 2 * d) + "," + (cy + off - 5) + " L" + (xe - 2 * d) + "," + (cy + off + 5) + 'Z" fill="' + (inReg ? "#D9962B" : "#4A5A5C") + '" fill-opacity="' + (R.region && !inReg ? 0.35 : 1) + '"/>';
-      } else {
-        s += '<circle data-tip="' + tip + '" cx="' + x(r.ci) + '" cy="' + (cy + off) + '" r="' + (inReg ? 6 : 4.5) + '" fill="' + (inReg ? "#D9962B" : "#0F5C55") + '" fill-opacity="' + (R.region && !inReg ? 0.35 : 0.8) + '" stroke="#fff" stroke-width="1"/>';
-      }
+      if (r.ci < lo || r.ci > hi) { var xe = r.ci < lo ? L + 4 : W - Rr - 4, d = r.ci < lo ? -1 : 1;
+        return '<path data-tip="' + tip + '" d="M' + (xe + 6 * d) + "," + cy + " L" + (xe - 2 * d) + "," + (cy - 5) + " L" + (xe - 2 * d) + "," + (cy + 5) + 'Z" fill="#4A5A5C"/>'; }
+      return '<circle data-tip="' + tip + '" cx="' + x(r.ci) + '" cy="' + cy + '" r="' + (big ? 5.5 : 5) + '" fill="#0F5C55" fill-opacity="0.55" stroke="#fff" stroke-width="1"/>';
+    };
+    names.forEach(function (n, i) {
+      var cy = top + i * rowH + rowH / 2, hl = R.region && n === R.region;
+      s += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + cy + '" y2="' + cy + '" stroke="#E2E8E4"/>' +
+        '<text x="' + (L - 8) + '" y="' + (cy + 4) + '" text-anchor="end" font-size="12"' + (hl ? ' font-weight="700"' : "") + ">" + esc(n.length > 22 ? n.slice(0, 21) + "…" : n) + ' <tspan fill="#4A5A5C" font-size="11">(' + regs[n] + ")</tspan></text>";
+      recs.filter(function (r) { return (r.region || "Other") === n; }).forEach(function (r) { s += dot(r, cy, hl); });
     });
+    var ay = top + names.length * rowH + allH / 2 + 4;   // all values: box P25–P75 and median
+    s += '<text x="' + (L - 8) + '" y="' + (ay + 4) + '" text-anchor="end" font-size="12" font-weight="700">All values</text>';
+    if (st.tiers) s += '<rect x="' + x(st.p25) + '" y="' + (ay - 12) + '" width="' + Math.max(1, x(st.p75) - x(st.p25)) + '" height="24" fill="#E3F4EA" stroke="#9FDDBF" rx="5"/>' +
+      '<line x1="' + x(st.median) + '" x2="' + x(st.median) + '" y1="' + (ay - 12) + '" y2="' + (ay + 12) + '" stroke="#167A50" stroke-width="2.5"/>' +
+      '<line x1="' + x(Math.max(st.min, lo)) + '" x2="' + x(st.p25) + '" y1="' + ay + '" y2="' + ay + '" stroke="#9FDDBF"/><line x1="' + x(st.p75) + '" x2="' + x(Math.min(st.max, hi)) + '" y1="' + ay + '" y2="' + ay + '" stroke="#9FDDBF"/>';
     if (R.pcf != null) {
       var xp = x(R.pcf);
-      s += '<line x1="' + xp + '" x2="' + xp + '" y1="14" y2="' + (H - 26) + '" stroke="#0B2B2E" stroke-width="3"/>' +
-        '<text x="' + Math.min(Math.max(xp, 40), W - 40) + '" y="10" text-anchor="middle" font-size="12" font-weight="700">You</text>';
+      s += '<line x1="' + xp + '" x2="' + xp + '" y1="' + (top - 8) + '" y2="' + (H - 24) + '" stroke="#0B2B2E" stroke-width="2.5"/>' +
+        '<text x="' + Math.min(Math.max(xp, L + 20), W - 30) + '" y="' + (top - 10) + '" text-anchor="middle" font-size="12" font-weight="700">You: ' + f2(R.pcf) + "</text>";
     }
     el.innerHTML = s + "</svg>";
   }
@@ -310,8 +314,8 @@
       "</div></div>";
     h += panel("Where you sit — tier map", "bm", "BEST ≤ P25 · BETTER ≤ median · GOOD ≤ P75 of the " + st.n + " published " + esc(R.grade) + " values (BEST benchmark database, product-wide benchmark).",
       '<div class="fig" id="fig-tier"></div><p class="note" style="margin:8px 0 0">Thresholds from the BEST benchmark database.</p>');
-    h += panel("Compared with published values", "bm", "Each point is one published value for " + esc(R.grade) + ". Green box: middle half of the values (P25–P75), line: median. Only the horizontal position matters: points are spread up and down just so they don't overlap." + (R.region ? " Orange: values from " + esc(R.region) + "." : ""),
-      regionChips(R) + '<div class="fig" id="fig-peers"></div><div class="stats">' +
+    h += panel("Compared with published values", "bm", "Each point is one published value for " + esc(R.grade) + ", one row per region. Bottom row: middle half of all values (green box, P25–P75) and median (line). The dark vertical line is your value.",
+      '<div class="fig" id="fig-peers"></div><div class="stats">' +
       [["Values", st.n], ["Min", f2(st.min)], ["P25", f2(st.p25)], ["Median", f2(st.median)], ["P75", f2(st.p75)], ["Max", f2(st.max)]].map(function (a) {
         return '<div class="stat"><span>' + a[0] + "</span><b>" + a[1] + "</b></div>"; }).join("") + "</div>" +
       '<p class="note" style="margin:10px 0 0">Values beyond the axis are shown as triangles at the edge. Hover a point for its source.</p>');
