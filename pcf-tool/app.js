@@ -554,8 +554,8 @@
     R.tier = BestStats.tier(r.pcf, R.st); R.score = BestStats.score(r.pcf, R.recs.map(function (x) { return x.ci; }));
     h = benchPanels(R, { label: o.label || "PCF, t CO₂e / t " + r.grade, status: r.status, busy: o.busy, check: o.check });
     var parts = h.split('<div class="card panel"><h2>Compared with');
-    var unit = "t CO₂e / t " + r.grade;
-    h = parts[0] +
+    var unit = "t CO₂e / t " + r.grade, kk = parts[1].indexOf('<div class="card panel">'), cmp = kk >= 0 ? parts[1].slice(0, kk) : parts[1], tail = kk >= 0 ? parts[1].slice(kk) : "";
+    h = parts[0] + '<div class="card panel"><h2>Compared with' + cmp +   // right after the tier map
       panel("Gross emissions by stage", "calc", "The six process stages, per tonne (left axis) and per year (right axis).",
         '<div class="fig" id="fig-stage"></div>' + colLegend(unit, "#2E7D6B")) +
       panel("Emissions by term", "calc", "Each emission term of the calculator, per tonne (left axis) and per year (right axis).",
@@ -566,8 +566,7 @@
           '<div class="fig" id="fig-fall"></div>') +
         panel("Allocated emissions by sold product", "calc", "How the shared emissions are split between the products sold (t CO₂e / yr); every product carries the same footprint per tonne.",
           '<div class="fig" id="fig-prods"></div>') : "") +
-      qualityPanels(r) +
-      '<div class="card panel"><h2>Compared with' + parts[1];
+      qualityPanels(r) + tail;
     return h;
   }
 
